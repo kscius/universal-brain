@@ -12,6 +12,8 @@ export async function runWorker(options: {
   readonly intervalMs: number;
   readonly onDegraded: (report: ReadinessReport) => void;
   readonly onHeartbeat?: () => void | Promise<void>;
+  readonly dispatch?: () => Promise<void>;
+  readonly onDispatchError?: (error: unknown) => void;
   readonly signal: AbortSignal;
 }): Promise<void> {
   const beat = async (): Promise<void> => {
@@ -27,23 +29,25 @@ export async function runWorker(options: {
     throw new DependenciesNotReadyError();
   }
   await beat();
+  await runDispatch(options);
   if (options.signal.aborted) return;
 
   await new Promise<void>((resolve) => {
     const timer = setInterval(() => {
-      void options
-        .check()
-        .then(async (report) => {
+      void (async () => {
+        await runDispatch(options);
+        try {
+          const report = await options.check();
           await beat();
           if (report.status !== "ready") options.onDegraded(report);
-        })
-        .catch(async () => {
+        } catch {
           await beat();
           options.onDegraded({
             status: "not_ready",
             checks: { postgres: "fail", pgvector: "fail", redis: "fail" },
           });
-        });
+        }
+      })();
     }, options.intervalMs);
 
     options.signal.addEventListener(
@@ -55,4 +59,16 @@ export async function runWorker(options: {
       { once: true },
     );
   });
+}
+
+async function runDispatch(options: {
+  readonly dispatch?: () => Promise<void>;
+  readonly onDispatchError?: (error: unknown) => void;
+}): Promise<void> {
+  if (!options.dispatch) return;
+  try {
+    await options.dispatch();
+  } catch (error) {
+    options.onDispatchError?.(error);
+  }
 }

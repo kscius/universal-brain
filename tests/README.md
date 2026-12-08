@@ -1,6 +1,6 @@
 # Test strategy
 
-M0 coverage:
+M0 and M1 coverage:
 
 - Unit: config rejection without echoing secrets, migration filename ordering, API status codes, worker shutdown and degraded connectivity.
 - Integration: migration idempotence, pgvector, committed marker read from a second connection, readiness. Requires `DATABASE_URL` and `REDIS_URL`.

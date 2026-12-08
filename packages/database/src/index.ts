@@ -6,3 +6,5 @@ export { listMigrationFiles, migrate, migrationChecksum } from "./migrate.js";
 export type { MigrationFile } from "./migrate.js";
 export { checkReadiness } from "./readiness.js";
 export type { ReadinessReport } from "./readiness.js";
+export { createCanonicalStore } from "./canonical.js";
+export { OUTBOX_LIST_KEY, publishOutboxMessage } from "./outbox.js";

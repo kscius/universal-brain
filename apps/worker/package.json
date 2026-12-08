@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@universal-brain/config": "workspace:*",
-    "@universal-brain/database": "workspace:*"
+    "@universal-brain/database": "workspace:*",
+    "@universal-brain/ingestion-engine": "workspace:*"
   }
 }

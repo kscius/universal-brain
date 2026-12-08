@@ -10,6 +10,9 @@
   "dependencies": {
     "@universal-brain/config": "workspace:*",
     "@universal-brain/database": "workspace:*",
+    "@universal-brain/domain": "workspace:*",
+    "@universal-brain/ingestion-engine": "workspace:*",
+    "@universal-brain/raw-storage": "workspace:*",
     "fastify": "^5.6.2"
   }
 }

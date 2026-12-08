@@ -5,10 +5,12 @@ import {
 } from "@universal-brain/config";
 import {
   checkReadiness,
+  createCanonicalStore,
   createPool,
   createRedis,
   migrate,
 } from "@universal-brain/database";
+import { createFilesystemObjectStore } from "@universal-brain/raw-storage";
 import { buildApp } from "./app.js";
 
 const SHUTDOWN_MS = 10_000;
@@ -38,8 +40,13 @@ async function main(): Promise<void> {
         service: {
           name: "universal-brain",
           version: "0.1.0",
-          milestone: "M0",
+          milestone: "M1",
           llmProviders: config.llmProviders,
+        },
+        ingestion: {
+          maxBytes: config.ingestMaxBytes,
+          objects: createFilesystemObjectStore(config.objectStorePath),
+          store: createCanonicalStore(pool),
         },
       },
       {

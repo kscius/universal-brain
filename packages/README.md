@@ -1,6 +1,6 @@
 # Packages
 
-M0 installs two packages: `config` (environment parsing) and `database` (PostgreSQL, Redis connectivity, migrations). The other directories are reserved module names and do not have `package.json` files yet.
+Installed packages: `config`, `domain`, `database`, `raw-storage`, and `ingestion-engine`. The other directories are reserved module names and do not have `package.json` files yet.
 
 Keep package boundaries purposeful. Split a module only when ownership and dependency boundaries are clear.
 

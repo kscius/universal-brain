@@ -39,6 +39,12 @@ const envSchema = z.object({
     .string()
     .min(1)
     .default("/var/lib/universal-brain/objects"),
+  INGEST_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(8_388_608)
+    .default(1_048_576),
   API_HOST: z.string().min(1).default("0.0.0.0"),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   WORKER_CHECK_INTERVAL_MS: z.coerce
@@ -73,6 +79,7 @@ export interface AppConfigPublic {
     "fatal" | "error" | "warn" | "info" | "debug" | "trace" | "silent";
   readonly migrationsDir: string;
   readonly objectStorePath: string;
+  readonly ingestMaxBytes: number;
   readonly apiHost: string;
   readonly apiPort: number;
   readonly workerCheckIntervalMs: number;
@@ -115,6 +122,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     redisUrl: data.REDIS_URL,
     migrationsDir: data.MIGRATIONS_DIR,
     objectStorePath: data.OBJECT_STORE_PATH,
+    ingestMaxBytes: data.INGEST_MAX_BYTES,
     apiHost: data.API_HOST,
     apiPort: data.API_PORT,
     workerCheckIntervalMs: data.WORKER_CHECK_INTERVAL_MS,
@@ -126,6 +134,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
         logLevel: data.LOG_LEVEL,
         migrationsDir: data.MIGRATIONS_DIR,
         objectStorePath: data.OBJECT_STORE_PATH,
+        ingestMaxBytes: data.INGEST_MAX_BYTES,
         apiHost: data.API_HOST,
         apiPort: data.API_PORT,
         workerCheckIntervalMs: data.WORKER_CHECK_INTERVAL_MS,

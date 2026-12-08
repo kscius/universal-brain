@@ -19,6 +19,13 @@ export default defineConfig({
       "@universal-brain/database": path.resolve(
         "packages/database/src/index.ts",
       ),
+      "@universal-brain/domain": path.resolve("packages/domain/src/index.ts"),
+      "@universal-brain/ingestion-engine": path.resolve(
+        "packages/ingestion-engine/src/index.ts",
+      ),
+      "@universal-brain/raw-storage": path.resolve(
+        "packages/raw-storage/src/index.ts",
+      ),
     },
   },
 });

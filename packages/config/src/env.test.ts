@@ -18,6 +18,13 @@ function baseEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
 }
 
 describe("loadConfig", () => {
+  it("defaults the ingest cap and rejects an unbounded value", () => {
+    expect(loadConfig(baseEnv()).ingestMaxBytes).toBe(1_048_576);
+    expect(() =>
+      loadConfig(baseEnv({ INGEST_MAX_BYTES: "999999999" })),
+    ).toThrow(ConfigError);
+  });
+
   it("accepts the three provider keys and reports only configured flags", () => {
     const config = loadConfig(
       baseEnv({

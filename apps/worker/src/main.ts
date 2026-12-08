@@ -5,10 +5,13 @@ import {
 } from "@universal-brain/config";
 import {
   checkReadiness,
+  createCanonicalStore,
   createPool,
   createRedis,
   migrate,
+  publishOutboxMessage,
 } from "@universal-brain/database";
+import { dispatchOutbox } from "@universal-brain/ingestion-engine";
 import { clearWorkerHeartbeat, writeWorkerHeartbeat } from "./heartbeat.js";
 import { runWorker } from "./worker.js";
 
@@ -80,6 +83,17 @@ async function main(): Promise<void> {
         } catch {
           log("error", "heartbeat_write_failed");
         }
+      },
+      dispatch: async () => {
+        await dispatchOutbox(
+          createCanonicalStore(pool),
+          (message) => publishOutboxMessage(redis, message),
+          10,
+        );
+      },
+      onDispatchError: (error: unknown) => {
+        const name = error instanceof Error ? error.name : "Error";
+        log("error", "outbox_dispatch_failed", { name });
       },
       signal: controller.signal,
     });

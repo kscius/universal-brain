@@ -1,11 +1,39 @@
 import { describe, expect, it } from "vitest";
 import type { ReadinessReport } from "@universal-brain/database";
+import type { IngestionRuntime } from "./catalog-routes.js";
 import { buildApp } from "./app.js";
+
+function idleIngestion(): IngestionRuntime {
+  const unused = async (): Promise<never> => {
+    throw new Error("ingestion_unused");
+  };
+  return {
+    maxBytes: 1024,
+    objects: { put: unused, read: unused, remove: unused },
+    store: {
+      createOrganization: unused,
+      createWorkspace: unused,
+      createProject: unused,
+      listProjects: unused,
+      createAgent: unused,
+      createSession: unused,
+      listSessions: unused,
+      getIngestion: unused,
+      listSourceObjects: unused,
+      getSourceObject: unused,
+      claimOutbox: unused,
+      markOutboxDispatched: unused,
+      markOutboxPending: unused,
+      markOutboxDead: unused,
+      withWork: unused,
+    },
+  };
+}
 
 const service = {
   name: "universal-brain" as const,
   version: "0.1.0",
-  milestone: "M0" as const,
+  milestone: "M1" as const,
   llmProviders: [
     {
       id: "anthropic" as const,
@@ -29,6 +57,7 @@ describe("api routes", () => {
         throw new Error("postgres://user:secret-token@db/app");
       },
       service,
+      ingestion: idleIngestion(),
     });
     const response = await app.inject({ method: "GET", url: "/health/live" });
     expect(response.statusCode).toBe(200);
@@ -40,6 +69,7 @@ describe("api routes", () => {
     const app = buildApp({
       checkReady: async () => ready,
       service,
+      ingestion: idleIngestion(),
     });
     const response = await app.inject({ method: "GET", url: "/health/ready" });
     expect(response.statusCode).toBe(200);
@@ -54,6 +84,7 @@ describe("api routes", () => {
         checks: { postgres: "fail", pgvector: "fail", redis: "ok" },
       }),
       service,
+      ingestion: idleIngestion(),
     });
     const response = await app.inject({ method: "GET", url: "/health/ready" });
     expect(response.statusCode).toBe(503);
@@ -71,6 +102,7 @@ describe("api routes", () => {
         throw new Error("password authentication failed for secret-token");
       },
       service,
+      ingestion: idleIngestion(),
     });
     const response = await app.inject({ method: "GET", url: "/health/ready" });
     expect(response.statusCode).toBe(500);
@@ -83,6 +115,7 @@ describe("api routes", () => {
     const app = buildApp({
       checkReady: async () => ready,
       service,
+      ingestion: idleIngestion(),
     });
     const response = await app.inject({ method: "GET", url: "/api/v1" });
     expect(response.statusCode).toBe(200);

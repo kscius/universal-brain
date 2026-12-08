@@ -1,7 +1,7 @@
 # Applications
 
-- `api`: Fastify process. M0 serves health and service identity.
-- `worker`: M0 connectivity process with graceful shutdown. No extraction yet.
+- `api`: Fastify process. Health, service identity, and M1 canonical routes.
+- `worker`: connectivity loop plus outbox dispatch. No extraction yet.
 - `mcp`: documented stub. No tools are registered.
 - `dashboard`: documented stub. No UI is served.
 

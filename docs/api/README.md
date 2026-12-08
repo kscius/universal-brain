@@ -1,6 +1,6 @@
 # API contract principles
 
-**M0 status:** the running API exposes `GET /health/live`, `GET /health/ready`, and `GET /api/v1` (service identity only). There is no auth, no ingestion, and no OpenAPI document yet. Health routes stay unversioned so orchestrators can probe them. Everything else under `/api/v1` is reserved.
+**M1 status:** health routes stay unversioned. `GET /api/v1` is service identity. Canonical routes live under `/api/v1/organizations/...` for workspaces, projects, agents, sessions, ingestions, and source objects. Ingestion writes require an `Idempotency-Key` header. There is still no auth and no OpenAPI document. Do not send secrets in source bytes; matching payloads are rejected and not stored.
 
 - Prefix: `/api/v1`.
 - OpenAPI is the source of truth for REST contracts.

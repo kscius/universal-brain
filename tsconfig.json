@@ -2,6 +2,9 @@
   "files": [],
   "references": [
     { "path": "packages/config" },
+    { "path": "packages/domain" },
+    { "path": "packages/raw-storage" },
+    { "path": "packages/ingestion-engine" },
     { "path": "packages/database" },
     { "path": "apps/api" },
     { "path": "apps/worker" }

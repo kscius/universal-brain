@@ -57,6 +57,7 @@ services:
       REDIS_URL: redis://redis:6379
       MIGRATIONS_DIR: /app/infrastructure/postgres/migrations
       OBJECT_STORE_PATH: ${OBJECT_STORE_PATH:-/var/lib/universal-brain/objects}
+      INGEST_MAX_BYTES: ${INGEST_MAX_BYTES:-1048576}
       API_HOST: 0.0.0.0
       API_PORT: "4000"
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

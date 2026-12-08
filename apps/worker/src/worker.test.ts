@@ -19,6 +19,22 @@ describe("runWorker", () => {
     });
   });
 
+  it("dispatches once before an already-aborted loop", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    let calls = 0;
+    await runWorker({
+      check: async () => ready,
+      intervalMs: 5_000,
+      onDegraded: () => undefined,
+      dispatch: async () => {
+        calls += 1;
+      },
+      signal: controller.signal,
+    });
+    expect(calls).toBe(1);
+  });
+
   it("fails closed when the first connectivity check is not ready", async () => {
     const controller = new AbortController();
     await expect(

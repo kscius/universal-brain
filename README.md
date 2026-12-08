@@ -2,7 +2,7 @@
 
 **A self-hosted, persistent, provider-agnostic knowledge and memory system for AI agents.**
 
-Universal Brain stores authorized source material and will derive consultable knowledge from it. M0 is the runnable foundation: configuration, PostgreSQL migrations with pgvector, a Fastify health API, a connectivity worker, and Compose persistence. It does not extract knowledge or call an LLM.
+Universal Brain stores authorized source material and will derive consultable knowledge from it. M0 is the runnable foundation. M1 adds the canonical tenant model, SHA-256 object storage, idempotent raw ingestion, and a PostgreSQL outbox. It does not extract knowledge or call an LLM.
 
 ## Product principles
 
@@ -22,8 +22,8 @@ Universal Brain stores authorized source material and will derive consultable kn
 - **Dashboard:** not deployed in M0
 - **Database:** PostgreSQL 17 + pgvector
 - **Jobs/cache:** Redis 7.4 with AOF and `noeviction`. BullMQ is not wired yet. PostgreSQL remains the recovery authority.
-- **Object storage:** named volume reserved at `/var/lib/universal-brain`. Content addressing starts in M1.
-- **Interfaces:** `GET /health/live`, `GET /health/ready`, and `GET /api/v1`. MCP is not implemented.
+- **Object storage:** named volume at `/var/lib/universal-brain`. M1 writes immutable SHA-256 objects under `objects/`.
+- **Interfaces:** `GET /health/live`, `GET /health/ready`, `GET /api/v1`, and the M1 canonical routes under `/api/v1/organizations`. MCP is not implemented.
 - **Monorepo:** pnpm workspaces. Implemented packages: `@universal-brain/config`, `@universal-brain/database`, `@universal-brain/api`, `@universal-brain/worker`.
 - **License:** Apache-2.0
 
@@ -51,7 +51,7 @@ One idle sample on this machine, taken immediately after the volume-survival che
 | redis | 1.01% | 4 MiB of the 384 MiB cap |
 | postgres | 0.04% | 26 MiB of the 1 GB cap |
 
-That sample is not a capacity guarantee. Containers still consume the host's CPU, RAM, disk, and network. Disk grows with retained source data, which M0 does not ingest yet.
+That sample is not a capacity guarantee. Containers still consume the host's CPU, RAM, disk, and network. Disk grows with retained source data. M1 ingestion is capped by `INGEST_MAX_BYTES` (default 1 MiB).
 
 ## Quick start
 
@@ -114,23 +114,27 @@ M0 accepts three optional API keys and does not call the providers:
 
 `GET /api/v1` reports whether each one is configured. It does not return the key. Config errors name the variable and do not print the value.
 
-## What M0 does not do
+## What this build does not do
 
-- No LLM extraction, embeddings, or ingestion pipeline
+- No LLM extraction, embeddings, or provider calls
 - No MCP tools and no dashboard
 - No authentication. Keep the API on loopback until API keys exist
 - No claim of complete capture from Claude Code, Cursor, Codex, or any other provider
 - No measured production resource profile
+- Raw ingestion stores authorized bytes and an outbox record. It does not extract memories.
 
 ## Repository map
 
 ```text
 apps/api              Fastify process
-apps/worker           Connectivity worker
+apps/worker           Connectivity and outbox dispatch
 apps/mcp              Documented stub
 apps/dashboard        Documented stub
 packages/config       Environment parsing
-packages/database     Pool, migrations, readiness
+packages/domain       Validation and ports
+packages/database     Pool, migrations, canonical SQL
+packages/raw-storage  Filesystem object store
+packages/ingestion-engine  Idempotent ingest and dispatch
 infrastructure/       Compose assets, SQL migrations, persistence script
 ```
 
@@ -138,7 +142,7 @@ Other directories under `packages/` are reserved names, not installable packages
 
 ## Data and privacy
 
-Universal Brain only captures data that a user explicitly authorizes and that a source adapter can actually access. Credentials, access tokens, private keys, and other secrets must be excluded or redacted before any later provider call. M0 does not make those calls. Containerization does not make resource use disappear.
+Universal Brain only captures data that a user explicitly authorizes and that a source adapter can actually access. Credentials, access tokens, private keys, and other secrets must be excluded or redacted before any later provider call. M1 rejects secret-like payloads and does not call providers. Containerization does not make resource use disappear.
 
 ## License
 
