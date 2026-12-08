@@ -136,7 +136,7 @@ if (!hasDependencies) {
         service: {
           name: "universal-brain",
           version: "0.1.0",
-          milestone: "M2",
+          milestone: "M3",
           llmProviders: [],
         },
         ingestion: { maxBytes: config.ingestMaxBytes, objects, store },

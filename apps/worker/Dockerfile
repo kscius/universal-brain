@@ -6,6 +6,7 @@ WORKDIR /src
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json tsconfig.json ./
 COPY packages/config/package.json packages/config/
 COPY packages/domain/package.json packages/domain/
+COPY packages/raw-storage/package.json packages/raw-storage/
 COPY packages/ingestion-engine/package.json packages/ingestion-engine/
 COPY packages/database/package.json packages/database/
 COPY packages/sdk/package.json packages/sdk/
@@ -16,6 +17,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 
 COPY packages/config packages/config
 COPY packages/domain packages/domain
+COPY packages/raw-storage packages/raw-storage
 COPY packages/ingestion-engine packages/ingestion-engine
 COPY packages/database packages/database
 COPY apps/api apps/api

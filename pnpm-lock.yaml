@@ -83,6 +83,9 @@ importers:
       '@universal-brain/ingestion-engine':
         specifier: workspace:*
         version: link:../../packages/ingestion-engine
+      '@universal-brain/raw-storage':
+        specifier: workspace:*
+        version: link:../../packages/raw-storage
 
   packages/config:
     dependencies:

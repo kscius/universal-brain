@@ -54,3 +54,21 @@ Git remains the source-control history. Universal Brain stores contextual manife
 ## Capture limitations
 
 Every provider adapter must publish a capability matrix: available event types, completeness, attachment handling, historical import support, and known gaps. Do not infer missing tool output or claim full transcripts when only partial events are exposed.
+
+## Rule extractor v1
+
+`rules` version `v1` runs in the worker after outbox dispatch. It reads stored bytes and does not modify them. `text/plain` and `application/json` are parsed. Any other media type records an extracted run with zero knowledge rows.
+
+Blocks are separated by a blank line. The first line of a block is one of:
+
+- `@episode <text>` — episodic, observed
+- `@project <text>` — project, extracted
+- `@decision <text>` — decision, extracted. Optional lines: `status:`, `context:`, `alternatives:`, `rationale:`, `confidence:`
+- `@architecture <name> depends on <name>` — architectural record, two component entities, one `depends_on` relation
+- `@procedure <title>` — procedural. Following `step:` lines are stored as text, not executed
+- `@entity <name> kind=<token>` — semantic entity
+- `@fact <subject> | <predicate> | <object>` — semantic fact
+
+Text with no markers becomes one observed episodic record. A second fact with the same project, subject, and predicate and a different object stays beside the first and links `conflict_with`. It does not overwrite it. `POST .../knowledge/:id/confirm` with an admin key sets `user_confirmed` and marks the linked row superseded.
+
+Search is lexical: `plainto_tsquery('simple', $query)` plus organization, project, and optional layer filters. Each hit cites `sourceObjectId`, `eventId`, and `sha256`. This slice does not write or query embeddings.

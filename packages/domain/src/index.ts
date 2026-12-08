@@ -34,6 +34,14 @@ export { PROVIDER_CAPABILITIES } from "./capabilities.js";
 export type { ProviderCapability } from "./capabilities.js";
 export { parseJsonlEvents } from "./jsonl.js";
 export type { JsonlEvent } from "./jsonl.js";
+export {
+  childId,
+  extractRulesV1,
+  isTextMedia,
+  knowledgeRecordId,
+  parseKnowledgeLayer,
+  parseSearchText,
+} from "./extract.js";
 export type {
   AgentRecord,
   ApiKeyRecord,
@@ -60,4 +68,14 @@ export type {
   SourceObjectRecord,
   StoredObject,
   WorkspaceRecord,
+  DecisionStatus,
+  EpistemicStatus,
+  ExtractedRecord,
+  ExtractionCandidate,
+  KnowledgeCitation,
+  KnowledgeEntity,
+  KnowledgeLayer,
+  KnowledgeRecord,
+  KnowledgeRelation,
+  KnowledgeStore,
 } from "./ports.js";

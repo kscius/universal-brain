@@ -6,6 +6,7 @@ import {
 import {
   checkReadiness,
   createCanonicalStore,
+  createKnowledgeStore,
   createPool,
   createRedis,
   migrate,
@@ -42,7 +43,7 @@ async function main(): Promise<void> {
         service: {
           name: "universal-brain",
           version: "0.1.0",
-          milestone: "M2",
+          milestone: "M3",
           llmProviders: config.llmProviders,
         },
         ingestion: {
@@ -50,6 +51,7 @@ async function main(): Promise<void> {
           objects: createFilesystemObjectStore(config.objectStorePath),
           store,
         },
+        knowledge: createKnowledgeStore(pool),
         access: {
           authenticate: async (authorization) => {
             const secret = parseApiKeyHeader(authorization);

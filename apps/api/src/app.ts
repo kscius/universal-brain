@@ -15,6 +15,7 @@ import {
   scopesAllow,
   secretMatches,
   type ApiScope,
+  type KnowledgeStore,
   type Principal,
 } from "@universal-brain/domain";
 import {
@@ -22,6 +23,7 @@ import {
   statusForDomainCode,
   type IngestionRuntime,
 } from "./catalog-routes.js";
+import { registerKnowledgeRoutes } from "./knowledge-routes.js";
 import { registerM2Routes } from "./m2-routes.js";
 
 declare module "fastify" {
@@ -40,7 +42,7 @@ export type { IngestionRuntime };
 export interface ApiServiceInfo {
   readonly name: "universal-brain";
   readonly version: string;
-  readonly milestone: "M2";
+  readonly milestone: "M3";
   readonly llmProviders: readonly LlmProviderStatus[];
 }
 
@@ -48,6 +50,7 @@ export interface ApiDependencies {
   readonly checkReady: () => Promise<ReadinessReport>;
   readonly service: ApiServiceInfo;
   readonly ingestion: IngestionRuntime;
+  readonly knowledge?: KnowledgeStore;
   readonly access?: AccessGate;
 }
 
@@ -131,6 +134,9 @@ export function buildApp(
     });
     registerM1Routes(protectedRoutes, deps.ingestion);
     registerM2Routes(protectedRoutes, deps.ingestion);
+    if (deps.knowledge) {
+      registerKnowledgeRoutes(protectedRoutes, deps.knowledge);
+    }
   });
 
   return app;

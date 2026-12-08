@@ -6,12 +6,17 @@ import {
 import {
   checkReadiness,
   createCanonicalStore,
+  createKnowledgeStore,
   createPool,
   createRedis,
   migrate,
   publishOutboxMessage,
 } from "@universal-brain/database";
-import { dispatchOutbox } from "@universal-brain/ingestion-engine";
+import {
+  dispatchOutbox,
+  extractPending,
+} from "@universal-brain/ingestion-engine";
+import { createFilesystemObjectStore } from "@universal-brain/raw-storage";
 import { clearWorkerHeartbeat, writeWorkerHeartbeat } from "./heartbeat.js";
 import { runWorker } from "./worker.js";
 
@@ -69,6 +74,8 @@ async function main(): Promise<void> {
 
   try {
     await clearWorkerHeartbeat();
+    const objects = createFilesystemObjectStore(config.objectStorePath);
+    const knowledge = createKnowledgeStore(pool);
     const migrated = await migrate(pool, config.migrationsDir);
     log("info", "migrations_checked", { applied: migrated.applied });
     await runWorker({
@@ -90,6 +97,12 @@ async function main(): Promise<void> {
           (message) => publishOutboxMessage(redis, message),
           10,
         );
+        try {
+          await extractPending(knowledge, objects, 10);
+        } catch (error: unknown) {
+          const name = error instanceof Error ? error.name : "Error";
+          log("error", "extraction_failed", { name });
+        }
       },
       onDispatchError: (error: unknown) => {
         const name = error instanceof Error ? error.name : "Error";

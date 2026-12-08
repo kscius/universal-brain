@@ -2,7 +2,7 @@
 
 **A self-hosted, persistent, provider-agnostic knowledge and memory system for AI agents.**
 
-Universal Brain stores authorized source material and will derive consultable knowledge from it. M0 is the runnable foundation. M1 adds the canonical tenant model, SHA-256 object storage, idempotent raw ingestion, and a PostgreSQL outbox. M2 adds hashed API keys, a generic client, JSONL import, and an MCP adapter over those same use cases. It does not extract knowledge or call an LLM.
+Universal Brain stores authorized source material and will derive consultable knowledge from it. M0 is the runnable foundation. M1 adds the canonical tenant model, SHA-256 object storage, idempotent raw ingestion, and a PostgreSQL outbox. M2 adds hashed API keys, a generic client, JSONL import, and an MCP adapter over those same use cases. M3 projects ingested text into cited knowledge records with a deterministic `rules/v1` extractor. It does not call an LLM or write embeddings.
 
 ## Product principles
 
@@ -116,19 +116,19 @@ M0 accepts three optional API keys and does not call the providers:
 
 ## What this build does not do
 
-- No LLM extraction, embeddings, or provider calls
-- No MCP tools and no dashboard
+- No LLM calls and no embedding writes. `rules/v1` reads `text/plain` and `application/json` only
+- MCP tools remain `ingest_event`, `list_project_sessions`, and `get_session_transcript`. No dashboard
 - API keys are hashed. The plaintext is returned once by bootstrap or key creation
 - No claim of complete capture from Claude Code, Cursor, Codex, or Hermes. Those providers are listed as unsupported
 - No measured production resource profile
-- Raw ingestion stores authorized bytes and an outbox record. It does not extract memories.
+- Raw bytes stay immutable. The worker projects them after the outbox row is already stored.
 
 ## Repository map
 
 ```text
 apps/api              Fastify process
-apps/worker           Connectivity and outbox dispatch
-apps/mcp              Documented stub
+apps/worker           Outbox dispatch and rules/v1 extraction
+apps/mcp              JSON-RPC adapter for ingest, sessions, and transcript
 apps/dashboard        Documented stub
 packages/config       Environment parsing
 packages/domain       Validation and ports

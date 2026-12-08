@@ -32,6 +32,8 @@ const DOMAIN_STATUS: Record<string, number> = {
   filename_rejected: 400,
   limit_rejected: 400,
   cursor_rejected: 400,
+  layer_rejected: 400,
+  search_rejected: 400,
   scope_rejected: 400,
   jsonl_rejected: 400,
   jsonl_empty: 400,

@@ -236,3 +236,109 @@ export interface CatalogStore {
 }
 
 export interface CanonicalStore extends CatalogStore, IngestionStore {}
+
+export type KnowledgeLayer =
+  | "episodic"
+  | "project"
+  | "decision"
+  | "architectural"
+  | "semantic"
+  | "procedural";
+
+export type EpistemicStatus =
+  "observed" | "extracted" | "inferred" | "user_confirmed";
+
+export type DecisionStatus = "proposed" | "accepted" | "superseded";
+
+export interface KnowledgeEntity {
+  readonly name: string;
+  readonly kind: string;
+}
+
+export interface KnowledgeRelation {
+  readonly fromName: string;
+  readonly toName: string;
+  readonly predicate: string;
+}
+
+export interface KnowledgeCitation {
+  readonly sourceObjectId: string;
+  readonly eventId: string;
+  readonly sha256: string;
+  readonly extractorName: "rules";
+  readonly extractorVersion: "v1";
+}
+
+export interface KnowledgeRecord {
+  readonly id: string;
+  readonly projectId: string;
+  readonly layer: KnowledgeLayer;
+  readonly statement: string;
+  readonly subject: string | null;
+  readonly predicate: string | null;
+  readonly objectText: string | null;
+  readonly decisionStatus: DecisionStatus | null;
+  readonly context: string | null;
+  readonly alternatives: string | null;
+  readonly rationale: string | null;
+  readonly epistemicStatus: EpistemicStatus;
+  readonly confidence: number;
+  readonly conflictWith: string | null;
+  readonly supersededBy: string | null;
+  readonly createdAt: string;
+  readonly citation: KnowledgeCitation;
+  readonly entities: readonly KnowledgeEntity[];
+  readonly relations: readonly KnowledgeRelation[];
+}
+
+export interface ExtractionCandidate {
+  readonly ingestionId: string;
+  readonly projectId: string;
+  readonly sourceObjectId: string;
+  readonly eventId: string;
+  readonly sha256: string;
+  readonly mediaType: string;
+}
+
+export interface KnowledgeStore {
+  claimExtractions(limit: number): Promise<readonly ExtractionCandidate[]>;
+  saveExtraction(input: {
+    readonly candidate: ExtractionCandidate;
+    readonly records: readonly ExtractedRecord[];
+  }): Promise<void>;
+  failExtraction(ingestionId: string, errorCode: string): Promise<void>;
+  getKnowledge(scope: ScopeIds, id: string): Promise<KnowledgeRecord | null>;
+  listKnowledge(
+    query: ListQuery & {
+      readonly projectId: string;
+      readonly layer: KnowledgeLayer | null;
+    },
+  ): Promise<Page<KnowledgeRecord> | null>;
+  searchKnowledge(
+    query: ListQuery & {
+      readonly projectId: string;
+      readonly text: string;
+      readonly layer: KnowledgeLayer | null;
+    },
+  ): Promise<Page<KnowledgeRecord> | null>;
+  confirmKnowledge(
+    scope: ScopeIds,
+    id: string,
+  ): Promise<KnowledgeRecord | null>;
+}
+
+export interface ExtractedRecord {
+  readonly layer: KnowledgeLayer;
+  readonly statement: string;
+  readonly subject: string | null;
+  readonly predicate: string | null;
+  readonly objectText: string | null;
+  readonly decisionStatus: DecisionStatus | null;
+  readonly context: string | null;
+  readonly alternatives: string | null;
+  readonly rationale: string | null;
+  readonly epistemicStatus: EpistemicStatus;
+  readonly confidence: number;
+  readonly entities: readonly KnowledgeEntity[];
+  readonly relations: readonly KnowledgeRelation[];
+}
