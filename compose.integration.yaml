@@ -1,0 +1,20 @@
+# Opt-in loopback ports for host-side integration tests.
+# The default compose file does not publish PostgreSQL or Redis.
+# An internal-only network cannot publish ports, so this overlay adds a
+# second network used only while running tests from the host.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    networks:
+      - internal
+      - hostaccess
+  redis:
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-56379}:6379"
+    networks:
+      - internal
+      - hostaccess
+
+networks:
+  hostaccess:

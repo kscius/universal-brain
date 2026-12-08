@@ -1,0 +1,74 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: universal_brain
+          POSTGRES_USER: universal_brain
+          POSTGRES_PASSWORD: ci-database-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U universal_brain -d universal_brain"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://universal_brain:ci-database-password@localhost:5432/universal_brain
+      REDIS_URL: redis://localhost:6379
+      REQUIRE_INTEGRATION: "1"
+      POSTGRES_PASSWORD: ci-database-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: docker compose config >/dev/null
+
+  persistence:
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write a CI-only env file
+        run: |
+          printf '%s\n' \
+            'COMPOSE_PROJECT_NAME=universal-brain-ci' \
+            'POSTGRES_DB=universal_brain' \
+            'POSTGRES_USER=universal_brain' \
+            'POSTGRES_PASSWORD=ci-database-password' \
+            'RESOURCE_PROFILE=standard' \
+            'OBJECT_STORE_PATH=/var/lib/universal-brain/objects' \
+            'API_HOST_PORT=4000' \
+            > .env
+      - name: Prove volume survival
+        run: PERSISTENCE_STOP_AFTER=1 bash infrastructure/scripts/verify-persistence.sh

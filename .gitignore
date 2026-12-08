@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.pnpm-store/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+.turbo/
+.DS_Store
+.idea/
+.vscode/
+*.log
+data/
+backups/
+.cursor/

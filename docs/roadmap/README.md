@@ -1,0 +1,46 @@
+# Roadmap
+
+## M0 — Foundation and architecture enforcement
+- Repository, pnpm workspace, lint/typecheck/test tooling.
+- Compose PostgreSQL + pgvector and Redis with persistent volumes.
+- Health checks, env validation, migrations framework.
+- Domain boundaries and API contracts.
+- CI, security baseline, documentation.
+- Prove restart/recreation persistence.
+
+## M1 — Canonical persistence and raw ingestion
+- Organization/workspace/project/agent/session/event model.
+- Object store interface and filesystem implementation.
+- SHA-256 content addressing, integrity checks, metadata.
+- Transactional outbox and idempotent ingestion.
+- REST endpoints for projects, sessions, source objects, ingestion status.
+- Integration tests for crash/retry/restart.
+
+## M2 — Agent connectivity
+- MCP server and REST API key authentication.
+- Generic SDK/import path.
+- Provider capability matrix.
+- First provider adapters selected by evidence and accessible interfaces.
+- Session/event normalization and provenance.
+
+## M3 — Seven-layer knowledge engine
+- Extraction and classification.
+- Decision/entity/relation models.
+- Episodic/project/architecture/procedural projections.
+- Versioning, confidence, conflicts, user confirmation.
+- Hybrid search and citations to original source.
+
+## M4 — Project indexer and dashboard
+- Explicit project registration and read-only scanning.
+- Incremental manifests, hashes, snapshots, diffs, Git linkage.
+- Raw archive and project structure explorer.
+- Memory explorer, graph, timeline, search playground, processing center.
+
+## M5 — Reliability and production hardening
+- Backup/restore, retention, deletion, export.
+- RBAC, audit, key rotation/revocation.
+- Resource profiles and benchmarks.
+- Observability, performance, security and E2E tests.
+- Public release documentation.
+
+Do not implement all integrations or advanced autonomous features before M1 persistence and recovery are proven.

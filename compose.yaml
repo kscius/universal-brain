@@ -1,0 +1,159 @@
+name: ${COMPOSE_PROJECT_NAME:-universal-brain}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-universal_brain}
+      POSTGRES_USER: ${POSTGRES_USER:-universal_brain}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [internal]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-universal_brain} -d ${POSTGRES_DB:-universal_brain}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.5
+
+  redis:
+    image: redis:7.4-alpine
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - redis_data:/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 0.5
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgres://${POSTGRES_USER:-universal_brain}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-universal_brain}
+      REDIS_URL: redis://redis:6379
+      MIGRATIONS_DIR: /app/infrastructure/postgres/migrations
+      OBJECT_STORE_PATH: ${OBJECT_STORE_PATH:-/var/lib/universal-brain/objects}
+      API_HOST: 0.0.0.0
+      API_PORT: "4000"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CURSOR_API_KEY: ${CURSOR_API_KEY:-}
+    volumes:
+      - object_data:/var/lib/universal-brain
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [internal, edge]
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-4000}:4000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "--input-type=module",
+          "-e",
+          "const response = await fetch('http://127.0.0.1:4000/health/ready'); if (!response.ok) process.exit(1)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+    restart: unless-stopped
+    stop_grace_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    cpus: 1.0
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgres://${POSTGRES_USER:-universal_brain}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-universal_brain}
+      REDIS_URL: redis://redis:6379
+      MIGRATIONS_DIR: /app/infrastructure/postgres/migrations
+      OBJECT_STORE_PATH: ${OBJECT_STORE_PATH:-/var/lib/universal-brain/objects}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CURSOR_API_KEY: ${CURSOR_API_KEY:-}
+    volumes:
+      - object_data:/var/lib/universal-brain
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "node", "apps/worker/dist/healthcheck.js"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    restart: unless-stopped
+    stop_grace_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    cpus: 1.0
+
+  # Not started by `docker compose up`. No port, no MCP tools, no UI.
+  mcp:
+    profiles: ["deferred"]
+    build:
+      context: .
+      dockerfile: apps/mcp/Dockerfile
+    restart: "no"
+    networks: [internal]
+    mem_limit: 64m
+    cpus: 0.25
+
+  dashboard:
+    profiles: ["deferred"]
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile
+    restart: "no"
+    networks: [internal]
+    mem_limit: 64m
+    cpus: 0.25
+
+networks:
+  internal:
+    internal: true
+  edge:
+
+volumes:
+  postgres_data:
+  redis_data:
+  object_data:

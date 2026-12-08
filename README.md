@@ -1,0 +1,145 @@
+# Universal Brain
+
+**A self-hosted, persistent, provider-agnostic knowledge and memory system for AI agents.**
+
+Universal Brain stores authorized source material and will derive consultable knowledge from it. M0 is the runnable foundation: configuration, PostgreSQL migrations with pgvector, a Fastify health API, a connectivity worker, and Compose persistence. It does not extract knowledge or call an LLM.
+
+## Product principles
+
+1. Preserve authorized source material; never make summaries the only copy.
+2. Treat derived memories and indexes as rebuildable projections.
+3. Trace every derived fact to its source and version.
+4. Use bounded, configurable resource consumption.
+5. Keep the host requirements minimal: Docker Engine and Docker Compose.
+6. Provide a stable REST API and MCP interface independent of agent vendors.
+7. Start as a modular monolith. Do not prematurely introduce microservices.
+8. Make data export, backup, restore, retention, and deletion first-class.
+
+## Architecture at a glance
+
+- **Runtime:** Docker Compose
+- **Backend:** TypeScript, Node.js 22, Fastify
+- **Dashboard:** not deployed in M0
+- **Database:** PostgreSQL 17 + pgvector
+- **Jobs/cache:** Redis 7.4 with AOF and `noeviction`. BullMQ is not wired yet. PostgreSQL remains the recovery authority.
+- **Object storage:** named volume reserved at `/var/lib/universal-brain`. Content addressing starts in M1.
+- **Interfaces:** `GET /health/live`, `GET /health/ready`, and `GET /api/v1`. MCP is not implemented.
+- **Monorepo:** pnpm workspaces. Implemented packages: `@universal-brain/config`, `@universal-brain/database`, `@universal-brain/api`, `@universal-brain/worker`.
+- **License:** Apache-2.0
+
+## Host requirements
+
+- Docker Engine with the Compose plugin
+- Git
+- Node.js 22 or newer and pnpm 10.0.0, only if you run lint, typecheck, or tests on the host. The Compose stack does not need them.
+
+Configured container limits (guardrails, not a benchmark):
+
+| Service | CPU | Memory |
+| --- | --- | --- |
+| postgres | 1.5 | 1 GB |
+| redis | 0.5 | 384 MB |
+| api | 1.0 | 768 MB |
+| worker | 1.0 | 768 MB |
+
+One idle sample on this machine, taken immediately after the volume-survival check on 2026-12-07, with no corpus loaded:
+
+| Service | Observed CPU | Observed memory |
+| --- | --- | --- |
+| api | 0.02% | 39 MiB of the 768 MiB cap |
+| worker | 0.00% | 40 MiB of the 768 MiB cap |
+| redis | 1.01% | 4 MiB of the 384 MiB cap |
+| postgres | 0.04% | 26 MiB of the 1 GB cap |
+
+That sample is not a capacity guarantee. Containers still consume the host's CPU, RAM, disk, and network. Disk grows with retained source data, which M0 does not ingest yet.
+
+## Quick start
+
+```bash
+cp .env.example .env
+# Set POSTGRES_PASSWORD to a long URL-safe value.
+docker compose up --build -d
+docker compose ps
+curl -fsS http://127.0.0.1:4000/health/live
+curl -fsS http://127.0.0.1:4000/health/ready
+curl -fsS http://127.0.0.1:4000/api/v1
+```
+
+PostgreSQL and Redis are on the internal network and are not published. The API binds to `127.0.0.1:4000` by default. Stop the stack without deleting data:
+
+```bash
+docker compose down
+docker compose up -d
+```
+
+`docker compose down -v` deletes the named volumes. Do not use it unless you intend to discard data.
+
+Prove that a database row survives recreation:
+
+```bash
+bash infrastructure/scripts/verify-persistence.sh
+```
+
+## Host checks
+
+```bash
+corepack enable
+corepack prepare pnpm@10.0.0 --activate
+pnpm install
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+`pnpm test` runs unit tests without Docker. Integration tests run when `DATABASE_URL` and `REDIS_URL` are set. To expose the databases only on loopback for that run:
+
+```bash
+docker compose -f compose.yaml -f compose.integration.yaml up -d postgres redis
+DATABASE_URL="postgres://universal_brain:<password>@127.0.0.1:55432/universal_brain" \
+REDIS_URL="redis://127.0.0.1:56379" \
+REQUIRE_INTEGRATION=1 \
+pnpm test
+```
+
+The integration overlay is opt-in. It publishes PostgreSQL and Redis on loopback and attaches a second network so those ports can be reached from the host. The default Compose file does not publish those ports and keeps both services on the internal network.
+
+## Provider credentials
+
+M0 accepts three optional API keys and does not call the providers:
+
+- `ANTHROPIC_API_KEY` for Claude / Claude Code
+- `OPENAI_API_KEY` for OpenAI
+- `CURSOR_API_KEY` for Cursor
+
+`GET /api/v1` reports whether each one is configured. It does not return the key. Config errors name the variable and do not print the value.
+
+## What M0 does not do
+
+- No LLM extraction, embeddings, or ingestion pipeline
+- No MCP tools and no dashboard
+- No authentication. Keep the API on loopback until API keys exist
+- No claim of complete capture from Claude Code, Cursor, Codex, or any other provider
+- No measured production resource profile
+
+## Repository map
+
+```text
+apps/api              Fastify process
+apps/worker           Connectivity worker
+apps/mcp              Documented stub
+apps/dashboard        Documented stub
+packages/config       Environment parsing
+packages/database     Pool, migrations, readiness
+infrastructure/       Compose assets, SQL migrations, persistence script
+```
+
+Other directories under `packages/` are reserved names, not installable packages yet.
+
+## Data and privacy
+
+Universal Brain only captures data that a user explicitly authorizes and that a source adapter can actually access. Credentials, access tokens, private keys, and other secrets must be excluded or redacted before any later provider call. M0 does not make those calls. Containerization does not make resource use disappear.
+
+## License
+
+Apache-2.0. See [`LICENSE`](LICENSE).
