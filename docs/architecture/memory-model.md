@@ -51,6 +51,8 @@ The project indexer should:
 
 Git remains the source-control history. Universal Brain stores contextual manifests, selected content, and links to project evolution; it is not a replacement for Git.
 
+M4 implements that indexer without an LLM and without embedding writes. `SCAN_ROOTS` is a colon-separated allowlist. Registration stores the real path only when it sits inside an entry that is not the home directory and not a parent of it. The scan does not follow symlinks, does not execute Git, and reads `.git/HEAD` plus one loose ref when both are present. Text within `INGEST_MAX_BYTES` is stored once per SHA-256. A later scan of the same bytes records `unchanged` and does not write the object again. `.env` files, private-key names, and secret-like text are counted as `skipped_secret`. The diff of a snapshot against the previous one lists added, modified, and deleted paths. The worker consumes a `project.scan` outbox row. The first failure releases that row. The previous snapshot stays in place.
+
 ## Capture limitations
 
 Every provider adapter must publish a capability matrix: available event types, completeness, attachment handling, historical import support, and known gaps. Do not infer missing tool output or claim full transcripts when only partial events are exposed.

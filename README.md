@@ -2,7 +2,7 @@
 
 **A self-hosted, persistent, provider-agnostic knowledge and memory system for AI agents.**
 
-Universal Brain stores authorized source material and will derive consultable knowledge from it. M0 is the runnable foundation. M1 adds the canonical tenant model, SHA-256 object storage, idempotent raw ingestion, and a PostgreSQL outbox. M2 adds hashed API keys, a generic client, JSONL import, and an MCP adapter over those same use cases. M3 projects ingested text into cited knowledge records with a deterministic `rules/v1` extractor. It does not call an LLM or write embeddings.
+Universal Brain stores authorized source material and will derive consultable knowledge from it. M0 is the runnable foundation. M1 adds the canonical tenant model, SHA-256 object storage, idempotent raw ingestion, and a PostgreSQL outbox. M2 adds hashed API keys, a generic client, JSONL import, and an MCP adapter over those same use cases. M3 projects ingested text into cited knowledge records with a deterministic `rules/v1` extractor. M4 registers an allowlisted project root and stores an incremental file manifest, with hashes, a diff, and the current Git commit when the root is a repository. Neither slice calls an LLM or writes embeddings.
 
 ## Product principles
 
@@ -117,7 +117,8 @@ M0 accepts three optional API keys and does not call the providers:
 ## What this build does not do
 
 - No LLM calls and no embedding writes. `rules/v1` reads `text/plain` and `application/json` only
-- MCP tools remain `ingest_event`, `list_project_sessions`, and `get_session_transcript`. No dashboard
+- Project scans read `SCAN_ROOTS` only. A home directory, a parent of it, and any symlink are not scanned. Secret filenames are counted and not stored. No dashboard
+- MCP tools remain `ingest_event`, `list_project_sessions`, and `get_session_transcript`
 - API keys are hashed. The plaintext is returned once by bootstrap or key creation
 - No claim of complete capture from Claude Code, Cursor, Codex, or Hermes. Those providers are listed as unsupported
 - No measured production resource profile

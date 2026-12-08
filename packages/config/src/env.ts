@@ -59,7 +59,16 @@ const envSchema = z.object({
   CURSOR_API_KEY: optionalSecret(),
   BOOTSTRAP_TOKEN: optionalSecret(),
   MCP_PORT: z.coerce.number().int().min(1).max(65535).default(4001),
+  SCAN_ROOTS: z.string().default(""),
 });
+
+function splitScanRoots(value: string): readonly string[] {
+  if (value.trim() === "") return [];
+  return value
+    .split(":")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+}
 
 function optionalSecret() {
   return z
@@ -86,6 +95,7 @@ export interface AppConfigPublic {
   readonly apiHost: string;
   readonly apiPort: number;
   readonly workerCheckIntervalMs: number;
+  readonly scanRoots: readonly string[];
   readonly llmProviders: readonly LlmProviderStatus[];
 }
 
@@ -131,6 +141,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     apiHost: data.API_HOST,
     apiPort: data.API_PORT,
     workerCheckIntervalMs: data.WORKER_CHECK_INTERVAL_MS,
+    scanRoots: splitScanRoots(data.SCAN_ROOTS),
     llmProviders,
     llmCredentials,
     ...(data.BOOTSTRAP_TOKEN ? { bootstrapToken: data.BOOTSTRAP_TOKEN } : {}),
@@ -145,6 +156,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
         apiHost: data.API_HOST,
         apiPort: data.API_PORT,
         workerCheckIntervalMs: data.WORKER_CHECK_INTERVAL_MS,
+        scanRoots: splitScanRoots(data.SCAN_ROOTS),
         llmProviders,
       };
     },

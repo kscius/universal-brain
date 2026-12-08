@@ -6,6 +6,7 @@ import {
 import {
   checkReadiness,
   createCanonicalStore,
+  createIndexerStore,
   createKnowledgeStore,
   createPool,
   createRedis,
@@ -15,6 +16,9 @@ import {
 import {
   dispatchOutbox,
   extractPending,
+  OUTBOX_ATTEMPT_LIMIT,
+  runProjectScan,
+  settleScanAttempt,
 } from "@universal-brain/ingestion-engine";
 import { createFilesystemObjectStore } from "@universal-brain/raw-storage";
 import { clearWorkerHeartbeat, writeWorkerHeartbeat } from "./heartbeat.js";
@@ -92,9 +96,29 @@ async function main(): Promise<void> {
         }
       },
       dispatch: async () => {
+        const indexer = createIndexerStore(pool);
         await dispatchOutbox(
           createCanonicalStore(pool),
-          (message) => publishOutboxMessage(redis, message),
+          async (message) => {
+            if (message.payload.kind !== "scan") {
+              await publishOutboxMessage(redis, message);
+              return;
+            }
+            const scanRunId = message.payload.scanRunId;
+            await settleScanAttempt({
+              attempts: message.attempts,
+              limit: OUTBOX_ATTEMPT_LIMIT,
+              run: () =>
+                runProjectScan({
+                  scanRunId,
+                  store: indexer,
+                  objects,
+                  maxBytes: config.ingestMaxBytes,
+                  scanRoots: config.scanRoots,
+                }),
+              fail: () => indexer.failScan(scanRunId, "scan_failed"),
+            });
+          },
           10,
         );
         try {

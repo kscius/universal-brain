@@ -15,6 +15,7 @@ import {
   scopesAllow,
   secretMatches,
   type ApiScope,
+  type IndexerStore,
   type KnowledgeStore,
   type Principal,
 } from "@universal-brain/domain";
@@ -23,6 +24,7 @@ import {
   statusForDomainCode,
   type IngestionRuntime,
 } from "./catalog-routes.js";
+import { registerIndexerRoutes } from "./indexer-routes.js";
 import { registerKnowledgeRoutes } from "./knowledge-routes.js";
 import { registerM2Routes } from "./m2-routes.js";
 
@@ -42,7 +44,7 @@ export type { IngestionRuntime };
 export interface ApiServiceInfo {
   readonly name: "universal-brain";
   readonly version: string;
-  readonly milestone: "M3";
+  readonly milestone: "M4";
   readonly llmProviders: readonly LlmProviderStatus[];
 }
 
@@ -51,6 +53,8 @@ export interface ApiDependencies {
   readonly service: ApiServiceInfo;
   readonly ingestion: IngestionRuntime;
   readonly knowledge?: KnowledgeStore;
+  readonly indexer?: IndexerStore;
+  readonly scanRoots?: readonly string[];
   readonly access?: AccessGate;
 }
 
@@ -136,6 +140,13 @@ export function buildApp(
     registerM2Routes(protectedRoutes, deps.ingestion);
     if (deps.knowledge) {
       registerKnowledgeRoutes(protectedRoutes, deps.knowledge);
+    }
+    if (deps.indexer) {
+      registerIndexerRoutes(
+        protectedRoutes,
+        deps.indexer,
+        deps.scanRoots ?? [],
+      );
     }
   });
 

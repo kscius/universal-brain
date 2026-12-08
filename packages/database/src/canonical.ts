@@ -3,6 +3,7 @@ import type pg from "pg";
 import {
   DomainError,
   encodeCursor,
+  parseOutboxPayload,
   parseUuid,
   type AgentRecord,
   type CanonicalStore,
@@ -459,6 +460,7 @@ async function insertIngestion(
     ],
   );
   const payload: OutboxPayload = {
+    kind: "ingestion",
     ingestionId,
     projectId: parseUuid(input.projectId),
     sourceObjectId,
@@ -684,32 +686,7 @@ function outboxStatus(value: string): OutboxStatus {
 }
 
 function readPayload(value: unknown): OutboxPayload {
-  if (typeof value !== "object" || value === null) {
-    throw new DomainError("outbox_payload_rejected");
-  }
-  const record = value as Record<string, unknown>;
-  const ingestionId = record.ingestionId;
-  const projectId = record.projectId;
-  const sourceObjectId = record.sourceObjectId;
-  const sha256 = record.sha256;
-  const eventId = record.eventId;
-  if (
-    typeof ingestionId !== "string" ||
-    typeof projectId !== "string" ||
-    typeof sourceObjectId !== "string" ||
-    typeof sha256 !== "string" ||
-    typeof eventId !== "string" ||
-    !/^[0-9a-f]{64}$/.test(sha256)
-  ) {
-    throw new DomainError("outbox_payload_rejected");
-  }
-  return {
-    ingestionId: parseUuid(ingestionId),
-    projectId: parseUuid(projectId),
-    sourceObjectId: parseUuid(sourceObjectId),
-    sha256,
-    eventId: parseUuid(eventId),
-  };
+  return parseOutboxPayload(value);
 }
 
 interface SourceSqlRow extends StampRow {

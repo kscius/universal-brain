@@ -42,6 +42,21 @@ export {
   parseKnowledgeLayer,
   parseSearchText,
 } from "./extract.js";
+export {
+  SCAN_FILE_LIMIT,
+  assertRelativePath,
+  authorizeRoot,
+  diffManifests,
+  encodePathCursor,
+  gitCommitFromHead,
+  isSecretFilename,
+  mediaTypeForPath,
+  parseOutboxPayload,
+  parsePathCursor,
+  parseScanRoots,
+  settleScanAttempt,
+} from "./scan.js";
+export type { ManifestEntry } from "./scan.js";
 export type {
   AgentRecord,
   ApiKeyRecord,
@@ -78,4 +93,14 @@ export type {
   KnowledgeRecord,
   KnowledgeRelation,
   KnowledgeStore,
+  IndexerStore,
+  ProjectRootRecord,
+  ScanDisposition,
+  ScanJob,
+  ScanOutboxPayload,
+  IngestionOutboxPayload,
+  SnapshotDiff,
+  SnapshotEntryRecord,
+  SnapshotRecord,
+  StoredScanEntry,
 } from "./ports.js";

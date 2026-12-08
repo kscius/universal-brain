@@ -8,4 +8,5 @@ export { checkReadiness } from "./readiness.js";
 export type { ReadinessReport } from "./readiness.js";
 export { createCanonicalStore } from "./canonical.js";
 export { createKnowledgeStore } from "./knowledge.js";
+export { createIndexerStore } from "./indexer.js";
 export { OUTBOX_LIST_KEY, publishOutboxMessage } from "./outbox.js";

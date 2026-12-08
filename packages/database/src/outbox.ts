@@ -12,6 +12,9 @@ export async function publishOutboxMessage(
   if (redis.status === "wait" || redis.status === "end") {
     await redis.connect();
   }
+  if (message.payload.kind !== "ingestion") {
+    throw new Error("scan_outbox_is_not_published_to_redis");
+  }
   const body = JSON.stringify({
     id: message.id,
     type: message.type,

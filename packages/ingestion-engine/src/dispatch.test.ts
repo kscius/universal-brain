@@ -8,6 +8,7 @@ function message(attempts: number): ClaimedOutbox {
     type: "source.received",
     attempts,
     payload: {
+      kind: "ingestion",
       ingestionId: "55555555-5555-4555-8555-555555555555",
       projectId: "33333333-3333-4333-8333-333333333333",
       sourceObjectId: "66666666-6666-4666-8666-666666666666",

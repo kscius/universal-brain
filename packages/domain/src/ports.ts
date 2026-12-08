@@ -115,13 +115,22 @@ export interface NewIngestion extends SessionScope {
   readonly filename: string | null;
 }
 
-export interface OutboxPayload {
+export interface IngestionOutboxPayload {
+  readonly kind: "ingestion";
   readonly ingestionId: string;
   readonly projectId: string;
   readonly sourceObjectId: string;
   readonly sha256: string;
   readonly eventId: string;
 }
+
+export interface ScanOutboxPayload {
+  readonly kind: "scan";
+  readonly scanRunId: string;
+  readonly projectId: string;
+}
+
+export type OutboxPayload = IngestionOutboxPayload | ScanOutboxPayload;
 
 export interface ClaimedOutbox {
   readonly id: string;
@@ -325,6 +334,98 @@ export interface KnowledgeStore {
     scope: ScopeIds,
     id: string,
   ): Promise<KnowledgeRecord | null>;
+}
+
+export type ScanDisposition =
+  | "stored"
+  | "unchanged"
+  | "skipped_secret"
+  | "skipped_oversize"
+  | "skipped_binary";
+
+export interface ProjectRootRecord {
+  readonly id: string;
+  readonly projectId: string;
+  readonly rootPath: string;
+  readonly createdAt: string;
+}
+
+export interface ScanJob {
+  readonly scanRunId: string;
+  readonly projectId: string;
+  readonly rootPath: string;
+  readonly status: "pending" | "running" | "succeeded" | "failed";
+}
+
+export interface SnapshotRecord {
+  readonly id: string;
+  readonly projectId: string;
+  readonly scanRunId: string;
+  readonly gitCommit: string | null;
+  readonly createdAt: string;
+}
+
+export interface SnapshotEntryRecord {
+  readonly relativePath: string;
+  readonly sha256: string | null;
+  readonly sizeBytes: number | null;
+  readonly disposition: ScanDisposition;
+}
+
+export interface SnapshotDiff {
+  readonly added: readonly string[];
+  readonly modified: readonly string[];
+  readonly deleted: readonly string[];
+}
+
+export interface StoredScanEntry {
+  readonly relativePath: string;
+  readonly sha256: string | null;
+  readonly sizeBytes: number | null;
+  readonly disposition: ScanDisposition;
+  readonly mediaType: string | null;
+  readonly filename: string | null;
+}
+
+export interface IndexerStore {
+  registerRoot(input: {
+    readonly id: string;
+    readonly scope: ScopeIds;
+    readonly rootPath: string;
+  }): Promise<ProjectRootRecord | null>;
+  createScan(input: {
+    readonly scanRunId: string;
+    readonly outboxId: string;
+    readonly scope: ScopeIds;
+    readonly rootId: string;
+  }): Promise<{ readonly scanRunId: string } | null>;
+  getScanJob(scanRunId: string): Promise<ScanJob | null>;
+  latestEntries(
+    projectId: string,
+  ): Promise<
+    readonly { readonly path: string; readonly sha256: string | null }[]
+  >;
+  saveSnapshot(input: {
+    readonly snapshotId: string;
+    readonly scanRunId: string;
+    readonly projectId: string;
+    readonly gitCommit: string | null;
+    readonly entries: readonly StoredScanEntry[];
+  }): Promise<string>;
+  failScan(scanRunId: string, errorCode: string): Promise<void>;
+  listSnapshots(
+    query: ListQuery & { readonly projectId: string },
+  ): Promise<Page<SnapshotRecord> | null>;
+  listEntries(input: {
+    readonly scope: ScopeIds;
+    readonly snapshotId: string;
+    readonly limit: number;
+    readonly afterPath: string | null;
+  }): Promise<Page<SnapshotEntryRecord> | null>;
+  diffSnapshot(
+    scope: ScopeIds,
+    snapshotId: string,
+  ): Promise<SnapshotDiff | null>;
 }
 
 export interface ExtractedRecord {
