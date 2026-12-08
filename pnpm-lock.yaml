@@ -51,6 +51,27 @@ importers:
         specifier: ^5.6.2
         version: 5.12.8
 
+  apps/mcp:
+    dependencies:
+      '@universal-brain/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@universal-brain/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      '@universal-brain/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@universal-brain/ingestion-engine':
+        specifier: workspace:*
+        version: link:../../packages/ingestion-engine
+      '@universal-brain/raw-storage':
+        specifier: workspace:*
+        version: link:../../packages/raw-storage
+      fastify:
+        specifier: ^5.6.2
+        version: 5.12.8
+
   apps/worker:
     dependencies:
       '@universal-brain/config':
@@ -98,6 +119,8 @@ importers:
       '@universal-brain/domain':
         specifier: workspace:*
         version: link:../domain
+
+  packages/sdk: {}
 
 packages:
 

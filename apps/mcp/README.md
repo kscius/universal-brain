@@ -1,7 +1,3 @@
-# MCP stub
+# MCP adapter
 
-M0 does not run an MCP server and does not register any MCP tools.
-
-`apps/mcp/Dockerfile` is an image that prints that fact and exits. It is behind the Compose profile `deferred`, publishes no port, and is not part of `docker compose up --build`.
-
-The tool list in `docs/mcp/README.md` is a later contract, not an implemented surface.
+The MCP service is a JSON-RPC adapter on port 4001. It registers `ingest_event`, `list_project_sessions`, and `get_session_transcript`. Callers send `Authorization: Bearer <api key>`. It does not register knowledge or filesystem tools.

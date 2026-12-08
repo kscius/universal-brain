@@ -9,6 +9,7 @@ const SECRET_FIELDS = [
   "ANTHROPIC_API_KEY",
   "OPENAI_API_KEY",
   "CURSOR_API_KEY",
+  "BOOTSTRAP_TOKEN",
 ] as const;
 
 const PLACEHOLDER_PASSWORD = "replace-with-a-long-random-password";
@@ -56,6 +57,8 @@ const envSchema = z.object({
   ANTHROPIC_API_KEY: optionalSecret(),
   OPENAI_API_KEY: optionalSecret(),
   CURSOR_API_KEY: optionalSecret(),
+  BOOTSTRAP_TOKEN: optionalSecret(),
+  MCP_PORT: z.coerce.number().int().min(1).max(65535).default(4001),
 });
 
 function optionalSecret() {
@@ -90,6 +93,8 @@ export interface AppConfig extends AppConfigPublic {
   readonly databaseUrl: string;
   readonly redisUrl: string;
   readonly llmCredentials: LlmCredentials;
+  readonly bootstrapToken?: string;
+  readonly mcpPort: number;
   toJSON(): AppConfigPublic;
 }
 
@@ -128,6 +133,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     workerCheckIntervalMs: data.WORKER_CHECK_INTERVAL_MS,
     llmProviders,
     llmCredentials,
+    ...(data.BOOTSTRAP_TOKEN ? { bootstrapToken: data.BOOTSTRAP_TOKEN } : {}),
+    mcpPort: data.MCP_PORT,
     toJSON(): AppConfigPublic {
       return {
         nodeEnv: data.NODE_ENV,
@@ -155,7 +162,9 @@ export function secretMaterial(
     config.llmCredentials.anthropic,
     config.llmCredentials.openai,
     config.llmCredentials.cursor,
+    config.bootstrapToken,
     source.POSTGRES_PASSWORD,
+    source.BOOTSTRAP_TOKEN,
   ];
   for (const urlValue of [config.databaseUrl, config.redisUrl]) {
     try {

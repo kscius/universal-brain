@@ -2,7 +2,7 @@
 
 **A self-hosted, persistent, provider-agnostic knowledge and memory system for AI agents.**
 
-Universal Brain stores authorized source material and will derive consultable knowledge from it. M0 is the runnable foundation. M1 adds the canonical tenant model, SHA-256 object storage, idempotent raw ingestion, and a PostgreSQL outbox. It does not extract knowledge or call an LLM.
+Universal Brain stores authorized source material and will derive consultable knowledge from it. M0 is the runnable foundation. M1 adds the canonical tenant model, SHA-256 object storage, idempotent raw ingestion, and a PostgreSQL outbox. M2 adds hashed API keys, a generic client, JSONL import, and an MCP adapter over those same use cases. It does not extract knowledge or call an LLM.
 
 ## Product principles
 
@@ -23,7 +23,7 @@ Universal Brain stores authorized source material and will derive consultable kn
 - **Database:** PostgreSQL 17 + pgvector
 - **Jobs/cache:** Redis 7.4 with AOF and `noeviction`. BullMQ is not wired yet. PostgreSQL remains the recovery authority.
 - **Object storage:** named volume at `/var/lib/universal-brain`. M1 writes immutable SHA-256 objects under `objects/`.
-- **Interfaces:** `GET /health/live`, `GET /health/ready`, `GET /api/v1`, and the M1 canonical routes under `/api/v1/organizations`. MCP is not implemented.
+- **Interfaces:** `GET /health/live`, `GET /health/ready`, `GET /api/v1`, `GET /api/v1/providers`, `POST /api/v1/bootstrap`, and the canonical routes under `/api/v1/organizations`. Those canonical routes require a bearer API key. MCP listens on `127.0.0.1:4001` and exposes `ingest_event`, `list_project_sessions`, and `get_session_transcript`.
 - **Monorepo:** pnpm workspaces. Implemented packages: `@universal-brain/config`, `@universal-brain/database`, `@universal-brain/api`, `@universal-brain/worker`.
 - **License:** Apache-2.0
 
@@ -118,8 +118,8 @@ M0 accepts three optional API keys and does not call the providers:
 
 - No LLM extraction, embeddings, or provider calls
 - No MCP tools and no dashboard
-- No authentication. Keep the API on loopback until API keys exist
-- No claim of complete capture from Claude Code, Cursor, Codex, or any other provider
+- API keys are hashed. The plaintext is returned once by bootstrap or key creation
+- No claim of complete capture from Claude Code, Cursor, Codex, or Hermes. Those providers are listed as unsupported
 - No measured production resource profile
 - Raw ingestion stores authorized bytes and an outbox record. It does not extract memories.
 
@@ -135,6 +135,7 @@ packages/domain       Validation and ports
 packages/database     Pool, migrations, canonical SQL
 packages/raw-storage  Filesystem object store
 packages/ingestion-engine  Idempotent ingest and dispatch
+packages/sdk          Generic REST client for ingest and JSONL import
 infrastructure/       Compose assets, SQL migrations, persistence script
 ```
 

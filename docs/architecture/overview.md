@@ -34,7 +34,7 @@ Dashboard ---> REST API
 - `mcp`: MCP protocol adapter.
 - `dashboard`: Next.js UI.
 
-M0 starts `postgres`, `redis`, `api`, and `worker` with `docker compose up --build`. `mcp` and `dashboard` stay on the `deferred` profile: their images exit immediately, publish no port, and expose no tools or UI.
+`docker compose up --build` starts `postgres`, `redis`, `api`, `worker`, and `mcp`. The dashboard stays on the `deferred` profile: its image exits immediately, publishes no port, and exposes no UI. MCP is a JSON-RPC adapter for ingest, session list, and transcript.
 
 ## Data planes
 

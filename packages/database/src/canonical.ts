@@ -23,6 +23,12 @@ import {
   type WorkspaceRecord,
 } from "@universal-brain/domain";
 import type { DatabasePool } from "./pool.js";
+import {
+  createApiKey,
+  findActiveKeyByHash,
+  listSessionEvents,
+  revokeApiKey,
+} from "./gateway.js";
 
 const SOURCE_RECEIVED = "source.received";
 
@@ -71,6 +77,11 @@ export function createCanonicalStore(pool: DatabasePool): CanonicalStore {
     markOutboxPending: (id) => markOutbox(pool, id, "pending"),
     markOutboxDead: (id) => markOutbox(pool, id, "dead"),
     withWork: (run) => withWork(pool, run),
+    createApiKey: (input) => createApiKey(pool, input),
+    findActiveKeyByHash: (keyHash) => findActiveKeyByHash(pool, keyHash),
+    revokeApiKey: (organizationId, keyId) =>
+      revokeApiKey(pool, organizationId, keyId),
+    listSessionEvents: (scope) => listSessionEvents(pool, scope),
   };
 }
 

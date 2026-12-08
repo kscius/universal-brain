@@ -36,6 +36,37 @@ export interface SessionRecord {
   readonly createdAt: string;
 }
 
+export type ApiScope = "admin" | "ingest" | "read";
+
+export interface Principal {
+  readonly keyId: string;
+  readonly organizationId: string;
+  readonly scopes: readonly ApiScope[];
+}
+
+export interface ApiKeyRecord {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly name: string;
+  readonly scopes: readonly ApiScope[];
+  readonly createdAt: string;
+  readonly revokedAt: string | null;
+}
+
+export interface SessionEventRecord {
+  readonly id: string;
+  readonly kind: string;
+  readonly position: number;
+  readonly createdAt: string;
+  readonly sha256: string;
+  readonly mediaType: string;
+  readonly sizeBytes: number;
+  readonly filename: string | null;
+  readonly provider: string;
+  readonly agentName: string;
+  readonly externalSessionId: string | null;
+}
+
 export interface SourceObjectRecord {
   readonly id: string;
   readonly projectId: string;
@@ -189,6 +220,19 @@ export interface CatalogStore {
   markOutboxDispatched(id: string): Promise<void>;
   markOutboxPending(id: string): Promise<void>;
   markOutboxDead(id: string): Promise<void>;
+  createApiKey(input: {
+    id: string;
+    organizationId: string;
+    name: string;
+    keyHash: string;
+    scopes: readonly ApiScope[];
+  }): Promise<ApiKeyRecord>;
+  findActiveKeyByHash(keyHash: string): Promise<Principal | null>;
+  revokeApiKey(organizationId: string, keyId: string): Promise<boolean>;
+  listSessionEvents(scope: SessionScope): Promise<{
+    readonly events: readonly SessionEventRecord[];
+    readonly truncated: boolean;
+  } | null>;
 }
 
 export interface CanonicalStore extends CatalogStore, IngestionStore {}

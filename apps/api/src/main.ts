@@ -10,6 +10,7 @@ import {
   createRedis,
   migrate,
 } from "@universal-brain/database";
+import { hashApiKey, parseApiKeyHeader } from "@universal-brain/domain";
 import { createFilesystemObjectStore } from "@universal-brain/raw-storage";
 import { buildApp } from "./app.js";
 
@@ -34,19 +35,30 @@ async function main(): Promise<void> {
 
   try {
     const migrated = await migrate(pool, config.migrationsDir);
+    const store = createCanonicalStore(pool);
     const app = buildApp(
       {
         checkReady: () => checkReadiness(pool, redis),
         service: {
           name: "universal-brain",
           version: "0.1.0",
-          milestone: "M1",
+          milestone: "M2",
           llmProviders: config.llmProviders,
         },
         ingestion: {
           maxBytes: config.ingestMaxBytes,
           objects: createFilesystemObjectStore(config.objectStorePath),
-          store: createCanonicalStore(pool),
+          store,
+        },
+        access: {
+          authenticate: async (authorization) => {
+            const secret = parseApiKeyHeader(authorization);
+            if (!secret) return null;
+            return store.findActiveKeyByHash(hashApiKey(secret));
+          },
+          ...(config.bootstrapToken
+            ? { bootstrapToken: config.bootstrapToken }
+            : {}),
         },
       },
       {

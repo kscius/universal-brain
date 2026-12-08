@@ -32,10 +32,14 @@ const DOMAIN_STATUS: Record<string, number> = {
   filename_rejected: 400,
   limit_rejected: 400,
   cursor_rejected: 400,
+  scope_rejected: 400,
+  jsonl_rejected: 400,
+  jsonl_empty: 400,
   content_invalid: 400,
   content_empty: 400,
   sha256_rejected: 400,
   content_too_large: 413,
+  jsonl_too_large: 413,
   secret_rejected: 422,
   scope_not_found: 404,
   object_missing: 404,
@@ -103,18 +107,6 @@ export function registerM1Routes(
       cursor: { type: "string" },
     },
   } as const;
-
-  app.post<{ Body: NameBody }>(
-    "/api/v1/organizations",
-    { schema: { body: nameBody } },
-    async (request, reply) => {
-      const created = await ingestion.store.createOrganization({
-        id: randomUUID(),
-        name: parseName(request.body.name),
-      });
-      return reply.code(201).send(created);
-    },
-  );
 
   app.post<{ Params: OrgParams; Body: NameBody }>(
     "/api/v1/organizations/:organizationId/workspaces",

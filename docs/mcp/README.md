@@ -1,6 +1,6 @@
 # MCP contract principles
 
-**M0 status:** no MCP server is running and none of the tools below exist. The list is a contract for a later milestone. Do not point a client at this repository expecting these tools to respond.
+**M2 status:** the Compose `mcp` service listens on `127.0.0.1:4001` and accepts `POST /mcp` with `Authorization: Bearer <api key>`. Registered tools are `ingest_event`, `list_project_sessions`, and `get_session_transcript`. The other names below are not registered.
 
 MCP is an adapter over application use cases, not the domain itself.
 

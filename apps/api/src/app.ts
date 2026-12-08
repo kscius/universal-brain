@@ -1,22 +1,46 @@
+import { randomUUID } from "node:crypto";
 import Fastify, {
   type FastifyInstance,
+  type FastifyRequest,
   type FastifyServerOptions,
 } from "fastify";
 import type { LlmProviderStatus } from "@universal-brain/config";
 import type { ReadinessReport } from "@universal-brain/database";
-import { DomainError } from "@universal-brain/domain";
+import {
+  DomainError,
+  generateApiKey,
+  parseName,
+  parseUuid,
+  PROVIDER_CAPABILITIES,
+  scopesAllow,
+  secretMatches,
+  type ApiScope,
+  type Principal,
+} from "@universal-brain/domain";
 import {
   registerM1Routes,
   statusForDomainCode,
   type IngestionRuntime,
 } from "./catalog-routes.js";
+import { registerM2Routes } from "./m2-routes.js";
+
+declare module "fastify" {
+  interface FastifyRequest {
+    principal?: Principal;
+  }
+}
+
+export interface AccessGate {
+  authenticate(authorization: string | undefined): Promise<Principal | null>;
+  readonly bootstrapToken?: string;
+}
 
 export type { IngestionRuntime };
 
 export interface ApiServiceInfo {
   readonly name: "universal-brain";
   readonly version: string;
-  readonly milestone: "M1";
+  readonly milestone: "M2";
   readonly llmProviders: readonly LlmProviderStatus[];
 }
 
@@ -24,6 +48,7 @@ export interface ApiDependencies {
   readonly checkReady: () => Promise<ReadinessReport>;
   readonly service: ApiServiceInfo;
   readonly ingestion: IngestionRuntime;
+  readonly access?: AccessGate;
 }
 
 export function buildApp(
@@ -77,7 +102,99 @@ export function buildApp(
   });
 
   app.get("/api/v1", async () => deps.service);
-  registerM1Routes(app, deps.ingestion);
+  app.get("/api/v1/providers", async () => ({
+    providers: PROVIDER_CAPABILITIES,
+  }));
+  registerBootstrap(app, deps);
+  const access = deps.access ?? { authenticate: async () => null };
+  app.register(async (protectedRoutes) => {
+    protectedRoutes.addHook("onRequest", async (request, reply) => {
+      const principal = await access.authenticate(
+        request.headers.authorization,
+      );
+      if (!principal) return reply.code(401).send({ error: "unauthorized" });
+      request.principal = principal;
+    });
+    protectedRoutes.addHook("preHandler", async (request, reply) => {
+      const principal = request.principal;
+      if (!principal) return reply.code(401).send({ error: "unauthorized" });
+      const organizationId = organizationParam(request);
+      if (organizationId) {
+        const parsed = parseUuid(organizationId);
+        if (parsed !== principal.organizationId) {
+          return reply.code(404).send({ error: "scope_not_found" });
+        }
+      }
+      if (!scopesAllow(principal.scopes, scopeFor(request))) {
+        return reply.code(403).send({ error: "forbidden" });
+      }
+    });
+    registerM1Routes(protectedRoutes, deps.ingestion);
+    registerM2Routes(protectedRoutes, deps.ingestion);
+  });
 
   return app;
+}
+
+function registerBootstrap(app: FastifyInstance, deps: ApiDependencies): void {
+  app.post<{ Body: { organizationName: string; keyName: string } }>(
+    "/api/v1/bootstrap",
+    {
+      schema: {
+        body: {
+          type: "object",
+          required: ["organizationName", "keyName"],
+          additionalProperties: false,
+          properties: {
+            organizationName: { type: "string", minLength: 1, maxLength: 200 },
+            keyName: { type: "string", minLength: 1, maxLength: 200 },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const token = deps.access?.bootstrapToken;
+      if (!token) {
+        return reply.code(503).send({ error: "bootstrap_unconfigured" });
+      }
+      const header = request.headers.authorization;
+      const provided = header?.startsWith("Bearer ")
+        ? header.slice("Bearer ".length).trim()
+        : "";
+      if (!provided || !secretMatches(provided, token)) {
+        return reply.code(401).send({ error: "unauthorized" });
+      }
+      const organization = await deps.ingestion.store.createOrganization({
+        id: randomUUID(),
+        name: parseName(request.body.organizationName),
+      });
+      const generated = generateApiKey();
+      const key = await deps.ingestion.store.createApiKey({
+        id: randomUUID(),
+        organizationId: organization.id,
+        name: parseName(request.body.keyName),
+        keyHash: generated.keyHash,
+        scopes: ["admin"],
+      });
+      return reply.code(201).send({
+        organizationId: organization.id,
+        keyId: key.id,
+        apiKey: generated.secret,
+      });
+    },
+  );
+}
+
+function scopeFor(request: FastifyRequest): ApiScope {
+  const path = request.url.split("?")[0] ?? request.url;
+  if (request.method === "GET" || request.method === "HEAD") return "read";
+  if (path.endsWith("/ingestions") || path.endsWith("/imports/jsonl")) {
+    return "ingest";
+  }
+  return "admin";
+}
+
+function organizationParam(request: FastifyRequest): string | undefined {
+  const params = request.params as { organizationId?: string };
+  return params.organizationId;
 }

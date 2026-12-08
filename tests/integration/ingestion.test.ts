@@ -16,6 +16,11 @@ import {
 } from "@universal-brain/database";
 import { createFilesystemObjectStore } from "@universal-brain/raw-storage";
 import { dispatchOutbox } from "@universal-brain/ingestion-engine";
+import {
+  generateApiKey,
+  hashApiKey,
+  parseApiKeyHeader,
+} from "@universal-brain/domain";
 
 const databaseUrl = process.env.DATABASE_URL;
 const redisUrl = process.env.REDIS_URL;
@@ -131,11 +136,27 @@ if (!hasDependencies) {
         service: {
           name: "universal-brain",
           version: "0.1.0",
-          milestone: "M1",
+          milestone: "M2",
           llmProviders: [],
         },
         ingestion: { maxBytes: config.ingestMaxBytes, objects, store },
+        access: {
+          authenticate: async (authorization) => {
+            const secret = parseApiKeyHeader(authorization);
+            if (!secret) return null;
+            return store.findActiveKeyByHash(hashApiKey(secret));
+          },
+        },
       });
+      const generated = generateApiKey();
+      const key = await store.createApiKey({
+        id: randomUUID(),
+        organizationId: organization.id,
+        name: "integration",
+        keyHash: generated.keyHash,
+        scopes: ["admin"],
+      });
+      const auth = { authorization: `Bearer ${generated.secret}` };
       const scope = `/api/v1/organizations/${organization.id}/workspaces/${workspace.id}/projects/${projectId}`;
       const payload = {
         sessionId: session.id,
@@ -146,7 +167,7 @@ if (!hasDependencies) {
       const created = await server.inject({
         method: "POST",
         url: `${scope}/ingestions`,
-        headers: { "idempotency-key": "import-1" },
+        headers: { ...auth, "idempotency-key": "import-1" },
         payload,
       });
       expect(created.statusCode).toBe(201);
@@ -162,7 +183,7 @@ if (!hasDependencies) {
       const replay = await server.inject({
         method: "POST",
         url: `${scope}/ingestions`,
-        headers: { "idempotency-key": "import-1" },
+        headers: { ...auth, "idempotency-key": "import-1" },
         payload,
       });
       expect(replay.statusCode).toBe(200);
@@ -174,7 +195,7 @@ if (!hasDependencies) {
       const conflict = await server.inject({
         method: "POST",
         url: `${scope}/ingestions`,
-        headers: { "idempotency-key": "import-1" },
+        headers: { ...auth, "idempotency-key": "import-1" },
         payload: {
           ...payload,
           contentBase64: Buffer.from("other").toString("base64"),
@@ -187,7 +208,7 @@ if (!hasDependencies) {
       const rejected = await server.inject({
         method: "POST",
         url: `${scope}/ingestions`,
-        headers: { "idempotency-key": "import-secret" },
+        headers: { ...auth, "idempotency-key": "import-secret" },
         payload: {
           ...payload,
           contentBase64: Buffer.from(secret).toString("base64"),
@@ -199,11 +220,32 @@ if (!hasDependencies) {
       const content = await server.inject({
         method: "GET",
         url: `${scope}/source-objects/${createdBody.sourceObjectId}/content`,
+        headers: auth,
       });
       expect(content.statusCode).toBe(200);
       expect(content.body).toBe("hello m1");
       expect(content.headers["x-content-sha256"]).toBe(createdBody.sha256);
       expect(content.body).not.toContain(objectRoot);
+
+      const other = await store.createOrganization({
+        id: randomUUID(),
+        name: "Other org",
+      });
+      const denied = await server.inject({
+        method: "GET",
+        url: `/api/v1/organizations/${other.id}/workspaces/${workspace.id}/projects`,
+        headers: auth,
+      });
+      expect(denied.statusCode).toBe(404);
+      expect(denied.json()).toEqual({ error: "scope_not_found" });
+
+      expect(await store.revokeApiKey(organization.id, key.id)).toBe(true);
+      const revoked = await server.inject({
+        method: "GET",
+        url: `${scope}/sessions`,
+        headers: auth,
+      });
+      expect(revoked.statusCode).toBe(401);
 
       const seen = await reader.query<{ id: string }>(
         "SELECT id FROM ingestion_requests WHERE id = $1",
@@ -243,8 +285,8 @@ if (!hasDependencies) {
         }
       }
 
-      await pool.query("DELETE FROM organizations WHERE id = $1", [
-        organization.id,
+      await pool.query("DELETE FROM organizations WHERE id = ANY($1::uuid[])", [
+        [organization.id, other.id],
       ]);
       await server.close();
     });

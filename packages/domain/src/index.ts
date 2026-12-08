@@ -19,8 +19,25 @@ export {
   sha256Hex,
 } from "./content.js";
 export { assertNoSecret } from "./secrets.js";
+export {
+  generateApiKey,
+  hashApiKey,
+  isApiScope,
+  parseApiKeyHeader,
+  parseScopes,
+  scopesAllow,
+  secretMatches,
+} from "./access.js";
+export { API_SCOPES } from "./access.js";
+export type { ApiScope as AccessScope } from "./access.js";
+export { PROVIDER_CAPABILITIES } from "./capabilities.js";
+export type { ProviderCapability } from "./capabilities.js";
+export { parseJsonlEvents } from "./jsonl.js";
+export type { JsonlEvent } from "./jsonl.js";
 export type {
   AgentRecord,
+  ApiKeyRecord,
+  ApiScope,
   CanonicalStore,
   CatalogStore,
   ClaimedOutbox,
@@ -34,8 +51,10 @@ export type {
   OutboxPayload,
   OutboxStatus,
   Page,
+  Principal,
   ProjectRecord,
   ScopeIds,
+  SessionEventRecord,
   SessionRecord,
   SessionScope,
   SourceObjectRecord,

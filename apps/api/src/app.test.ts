@@ -26,6 +26,10 @@ function idleIngestion(): IngestionRuntime {
       markOutboxPending: unused,
       markOutboxDead: unused,
       withWork: unused,
+      createApiKey: unused,
+      findActiveKeyByHash: unused,
+      revokeApiKey: unused,
+      listSessionEvents: unused,
     },
   };
 }
@@ -33,7 +37,7 @@ function idleIngestion(): IngestionRuntime {
 const service = {
   name: "universal-brain" as const,
   version: "0.1.0",
-  milestone: "M1" as const,
+  milestone: "M2" as const,
   llmProviders: [
     {
       id: "anthropic" as const,

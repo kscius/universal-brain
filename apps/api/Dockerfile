@@ -9,8 +9,10 @@ COPY packages/domain/package.json packages/domain/
 COPY packages/raw-storage/package.json packages/raw-storage/
 COPY packages/ingestion-engine/package.json packages/ingestion-engine/
 COPY packages/database/package.json packages/database/
+COPY packages/sdk/package.json packages/sdk/
 COPY apps/api/package.json apps/api/
 COPY apps/worker/package.json apps/worker/
+COPY apps/mcp/package.json apps/mcp/
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 COPY packages/config packages/config
