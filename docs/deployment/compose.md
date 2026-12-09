@@ -10,7 +10,7 @@ docker compose ps
 curl -fsS http://127.0.0.1:4000/health/ready
 ```
 
-`docker compose up` starts PostgreSQL, Redis, the API, the worker, and MCP. The dashboard is on the `deferred` profile and is not started by that command. Start the status page with `docker compose --profile deferred up --build -d dashboard`.
+`docker compose up` starts PostgreSQL, Redis, the API, the worker, and MCP. The dashboard is on the `deferred` profile and is not started by that command. Start the dashboard with `docker compose --profile deferred up --build -d dashboard`. It serves `/`, `/search`, and `/snapshots`.
 
 ## Persistence
 

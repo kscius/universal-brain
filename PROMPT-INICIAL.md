@@ -1,6 +1,6 @@
 # Prompt inicial para Claude Code / Codex / Cursor Agent
 
-This prompt was the M0 brief. M0 through the M6 status page are already in the tree. For the next change, read `README.md` section "Next tasks" and `docs/roadmap/README.md`. Do not treat the dashboard as an empty stub.
+This prompt was the M0 brief. M0 through the dashboard snapshot page are already in the tree. For the next change, read `README.md` section "Next tasks" and `docs/roadmap/README.md`. Those items wait on a consumer, a provider, or a verified interface. Do not treat the dashboard as an empty stub.
 
 
 

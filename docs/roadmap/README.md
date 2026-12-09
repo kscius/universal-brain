@@ -43,16 +43,16 @@
 - Observability, performance, security and E2E tests.
 - Public release documentation.
 
-## M6 — Read-only status screen
-- The deferred Compose profile serves one page from the public health and service reads.
-- Search, graph, and timeline are not part of this screen.
+## M6 — Read-only dashboard
+- The deferred Compose profile serves status, search, and snapshot pages.
+- Search calls the existing knowledge route. Snapshots call the existing list and diff reads.
+- The API key stays in `DASHBOARD_API_KEY` and is not rendered.
+- Graph and timeline are not part of this dashboard.
 
 ## Next, in this order
 
-1. Dashboard search is `GET /search`. The API key stays in `DASHBOARD_API_KEY` and is not rendered.
-2. Dashboard snapshot list and diff from the existing indexer reads. This is the next screen.
-3. BullMQ only when a consumer needs delayed retries. The Redis list `ub:m1:outbox` has no reader yet.
-4. Embeddings and hybrid rank only after a provider is chosen. `measured` stays false.
-5. Backup encryption, MCP transcript audit, and live provider capture only with a verified interface.
+1. BullMQ only when a consumer needs delayed retries. The Redis list `ub:m1:outbox` has no reader yet.
+2. Embeddings and hybrid rank only after a provider is chosen. `measured` stays false.
+3. Backup encryption, MCP transcript audit, and live provider capture only with a verified interface.
 
 Do not implement all integrations or advanced autonomous features before M1 persistence and recovery are proven.

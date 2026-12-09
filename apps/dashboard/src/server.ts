@@ -12,6 +12,12 @@ import {
   renderSearch,
   type SearchModel,
 } from "./search.js";
+import {
+  loadSnapshots,
+  parseSnapshotRequest,
+  renderSnapshots,
+  type SnapshotModel,
+} from "./snapshots.js";
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -44,6 +50,10 @@ export function createDashboardServer(options: {
     }
     if (path === "/search") {
       void renderSearchPage(options, request, response);
+      return;
+    }
+    if (path === "/snapshots") {
+      void renderSnapshotPage(options, request, response);
       return;
     }
     if (path !== "/") {
@@ -108,4 +118,43 @@ async function renderSearchPage(
   if (response.headersSent) return;
   response.writeHead(200, HEADERS);
   response.end(renderSearch(model));
+}
+
+async function renderSnapshotPage(
+  options: {
+    readonly origin: URL;
+    readonly apiKey?: string | null;
+    readonly fetchImpl?: typeof fetch;
+  },
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  let model: SnapshotModel;
+  try {
+    const key = options.apiKey ?? null;
+    if (!key) {
+      model = { kind: "unconfigured" };
+    } else {
+      const params = new URL(
+        request.url ?? "/snapshots",
+        "http://dashboard.local",
+      ).searchParams;
+      const parsed = parseSnapshotRequest(params);
+      if (parsed === "empty") model = { kind: "form" };
+      else if (parsed === "invalid") model = { kind: "invalid" };
+      else {
+        model = await loadSnapshots(
+          options.origin,
+          parsed,
+          key,
+          options.fetchImpl ?? fetch,
+        );
+      }
+    }
+  } catch {
+    model = { kind: "unreadable" };
+  }
+  if (response.headersSent) return;
+  response.writeHead(200, HEADERS);
+  response.end(renderSnapshots(model));
 }

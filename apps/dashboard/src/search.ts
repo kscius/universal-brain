@@ -204,7 +204,7 @@ ${model.more ? "<p>More results exist.</p>" : ""}`;
 </head>
 <body>
 <h1>Search</h1>
-<p><a href="/">Status</a></p>
+<p><a href="/">Status</a> <a href="/snapshots">Snapshots</a></p>
 ${body}
 </body>
 </html>

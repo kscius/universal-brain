@@ -70,6 +70,7 @@ function document(body: string): string {
 </head>
 <body>
 <h1>Universal Brain</h1>
+<p><a href="/search">Search</a> <a href="/snapshots">Snapshots</a></p>
 ${body}
 </body>
 </html>

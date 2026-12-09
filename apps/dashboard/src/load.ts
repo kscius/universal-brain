@@ -90,9 +90,12 @@ export function parseCapabilities(
   return rows;
 }
 
-export async function readCapped(response: Response): Promise<string | null> {
+export async function readCapped(
+  response: Response,
+  cap: number = BODY_CAP,
+): Promise<string | null> {
   const declared = response.headers.get("content-length");
-  if (declared !== null && Number(declared) > BODY_CAP) return null;
+  if (declared !== null && Number(declared) > cap) return null;
   if (!response.body) return "";
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -102,7 +105,7 @@ export async function readCapped(response: Response): Promise<string | null> {
     if (step.done) break;
     if (!step.value) continue;
     total += step.value.byteLength;
-    if (total > BODY_CAP) {
+    if (total > cap) {
       await reader.cancel();
       return null;
     }

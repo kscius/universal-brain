@@ -17,7 +17,7 @@ Alternatives include a distributed microservice architecture, a dedicated graph 
 
 ## Consequences
 
-Git remains source control; snapshots add contextual knowledge.
+Git remains source control; snapshots add contextual knowledge. The deferred dashboard lists those snapshots and renders one diff. It does not replace Git.
 
 ## Validation / revisit triggers
 
