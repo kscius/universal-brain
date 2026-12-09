@@ -119,10 +119,10 @@ async function main(): Promise<void> {
               fail: () => indexer.failScan(scanRunId, "scan_failed"),
             });
           },
-          10,
+          config.workerBatch,
         );
         try {
-          await extractPending(knowledge, objects, 10);
+          await extractPending(knowledge, objects, config.workerBatch);
         } catch (error: unknown) {
           const name = error instanceof Error ? error.name : "Error";
           log("error", "extraction_failed", { name });

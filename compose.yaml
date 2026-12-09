@@ -67,6 +67,7 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       CURSOR_API_KEY: ${CURSOR_API_KEY:-}
       BOOTSTRAP_TOKEN: ${BOOTSTRAP_TOKEN:-}
+      RESOURCE_PROFILE: ${RESOURCE_PROFILE:-standard}
     volumes:
       - object_data:/var/lib/universal-brain
       - backup_data:/var/lib/universal-brain/backups
@@ -116,6 +117,7 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       CURSOR_API_KEY: ${CURSOR_API_KEY:-}
+      RESOURCE_PROFILE: ${RESOURCE_PROFILE:-standard}
     volumes:
       - object_data:/var/lib/universal-brain
       - backup_data:/var/lib/universal-brain/backups
@@ -154,6 +156,7 @@ services:
       INGEST_MAX_BYTES: ${INGEST_MAX_BYTES:-1048576}
       API_HOST: 0.0.0.0
       MCP_PORT: "4001"
+      RESOURCE_PROFILE: ${RESOURCE_PROFILE:-standard}
     volumes:
       - object_data:/var/lib/universal-brain
       - backup_data:/var/lib/universal-brain/backups

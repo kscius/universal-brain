@@ -48,6 +48,17 @@ export function resolveExportChild(root: string, id: string): string {
   return containedChild(path.join(root, "exports"), id);
 }
 
+export async function countBackupSets(root: string): Promise<number> {
+  let names: string[];
+  try {
+    names = await readdir(root);
+  } catch (error) {
+    if (isMissingDirectory(error)) return 0;
+    throw error;
+  }
+  return names.filter((name) => BACKUP_ID.test(name)).length;
+}
+
 export async function pruneBackupSets(
   root: string,
   keep: number,
@@ -62,6 +73,15 @@ export async function pruneBackupSets(
     await rm(target, { recursive: true });
   }
   return doomed;
+}
+
+function isMissingDirectory(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "ENOENT"
+  );
 }
 
 function containedChild(root: string, id: string): string {

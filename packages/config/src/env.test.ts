@@ -24,6 +24,14 @@ describe("loadConfig", () => {
       "/var/lib/universal-brain/backups",
     );
     expect(loadConfig(baseEnv()).backupRetention).toBe(7);
+    expect(loadConfig(baseEnv()).resourceProfile).toBe("standard");
+    expect(loadConfig(baseEnv()).workerBatch).toBe(10);
+    expect(loadConfig(baseEnv({ RESOURCE_PROFILE: "lite" })).workerBatch).toBe(
+      5,
+    );
+    expect(() => loadConfig(baseEnv({ RESOURCE_PROFILE: "huge" }))).toThrow(
+      ConfigError,
+    );
     expect(loadConfig(baseEnv()).scanRoots).toEqual([]);
     expect(
       loadConfig(baseEnv({ SCAN_ROOTS: "/srv/work:/srv/other" })).scanRoots,

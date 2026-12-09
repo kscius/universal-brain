@@ -5,6 +5,7 @@ import {
 } from "@universal-brain/config";
 import {
   checkReadiness,
+  countOpenOutbox,
   createCanonicalStore,
   createIndexerStore,
   createKnowledgeStore,
@@ -15,6 +16,7 @@ import {
 import { hashApiKey, parseApiKeyHeader } from "@universal-brain/domain";
 import { createFilesystemObjectStore } from "@universal-brain/raw-storage";
 import {
+  countBackupSets,
   createBackupPool,
   exportOrganization,
 } from "@universal-brain/backup-engine";
@@ -71,6 +73,21 @@ async function main(): Promise<void> {
             }),
         },
         scanRoots: config.scanRoots,
+        operations: async () => {
+          const memory = process.memoryUsage();
+          const [backupSets, outboxOpen] = await Promise.all([
+            countBackupSets(config.backupPath),
+            countOpenOutbox(pool),
+          ]);
+          return {
+            profile: config.resourceProfile,
+            retention: config.backupRetention,
+            backupSets,
+            outboxOpen,
+            rssBytes: memory.rss,
+            heapUsedBytes: memory.heapUsed,
+          };
+        },
         access: {
           authenticate: async (authorization) => {
             const secret = parseApiKeyHeader(authorization);

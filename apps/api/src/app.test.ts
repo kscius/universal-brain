@@ -1,3 +1,4 @@
+import type { Principal } from "@universal-brain/domain";
 import { describe, expect, it } from "vitest";
 import type { ReadinessReport } from "@universal-brain/database";
 import type { IngestionRuntime } from "./catalog-routes.js";
@@ -128,6 +129,67 @@ describe("api routes", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual(service);
     expect(response.body).not.toMatch(/sk-|api[_-]?key/i);
+    await app.close();
+  });
+
+  it("returns the operations sample only to an admin key", async () => {
+    const organizationId = "11111111-1111-4111-8111-111111111111";
+    const principal = (scopes: Principal["scopes"]): Principal => ({
+      keyId: "22222222-2222-4222-8222-222222222222",
+      organizationId,
+      scopes,
+    });
+    const app = buildApp({
+      checkReady: async () => ready,
+      service,
+      ingestion: idleIngestion(),
+      access: {
+        authenticate: async (authorization) => {
+          if (authorization === "Bearer admin") return principal(["admin"]);
+          if (authorization === "Bearer read") return principal(["read"]);
+          return null;
+        },
+      },
+      operations: async () => ({
+        profile: "standard",
+        retention: 7,
+        backupSets: 2,
+        outboxOpen: 3,
+        rssBytes: 4096,
+        heapUsedBytes: 2048,
+      }),
+    });
+    const url = `/api/v1/organizations/${organizationId}/operations`;
+    const anonymous = await app.inject({ method: "GET", url });
+    expect(anonymous.statusCode).toBe(401);
+    const reader = await app.inject({
+      method: "GET",
+      url,
+      headers: { authorization: "Bearer read" },
+    });
+    expect(reader.statusCode).toBe(403);
+    const admin = await app.inject({
+      method: "GET",
+      url,
+      headers: { authorization: "Bearer admin" },
+    });
+    expect(admin.statusCode).toBe(200);
+    expect(admin.json()).toMatchObject({
+      profile: "standard",
+      measured: false,
+      workerBatch: 10,
+      process: { rssBytes: 4096, heapUsedBytes: 2048 },
+      backups: { retention: 7, setCount: 2 },
+      outbox: { open: 3 },
+    });
+    const otherOrg = await app.inject({
+      method: "GET",
+      url: "/api/v1/organizations/33333333-3333-4333-8333-333333333333/operations",
+      headers: { authorization: "Bearer admin" },
+    });
+    expect(otherOrg.statusCode).toBe(404);
+    expect(admin.body).not.toContain("/var/lib");
+    expect(admin.body).not.toContain("postgres://");
     await app.close();
   });
 });

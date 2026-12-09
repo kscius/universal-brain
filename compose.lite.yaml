@@ -1,0 +1,33 @@
+# Optional caps. Use with the default file:
+# docker compose -f compose.yaml -f compose.lite.yaml up -d
+# These values are configured guardrails, not a measured capacity claim.
+services:
+  postgres:
+    mem_limit: 512m
+    cpus: 0.5
+  redis:
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - noeviction
+    mem_limit: 192m
+    cpus: 0.25
+  api:
+    environment:
+      RESOURCE_PROFILE: lite
+    mem_limit: 384m
+    cpus: 0.5
+  worker:
+    environment:
+      RESOURCE_PROFILE: lite
+    mem_limit: 384m
+    cpus: 0.5
+  mcp:
+    environment:
+      RESOURCE_PROFILE: lite
+    mem_limit: 384m
+    cpus: 0.5

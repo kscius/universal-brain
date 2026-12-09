@@ -31,4 +31,10 @@ Place a reverse proxy/TLS termination in front only when remote access is delibe
 
 ## Resource limits
 
-The Compose values are initial guardrails, not benchmark claims. Validate actual support on the target Compose implementation and tune by profile.
+The Compose values are initial guardrails, not benchmark claims. The default file is the `standard` profile. `compose.lite.yaml` and `compose.performance.yaml` override CPU, memory, Redis `maxmemory`, and `RESOURCE_PROFILE` only. Example:
+
+```bash
+docker compose -f compose.yaml -f compose.lite.yaml up -d
+```
+
+`GET /api/v1/organizations/:organizationId/operations` reports the profile the process loaded and a process memory sample. `measured` stays false. See `docs/operations/resource-profiles.md`.

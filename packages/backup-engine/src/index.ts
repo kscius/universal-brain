@@ -7,6 +7,7 @@ export {
 export {
   BackupError,
   backupsToDelete,
+  countBackupSets,
   pathsOverlap,
   pruneBackupSets,
 } from "./paths.js";

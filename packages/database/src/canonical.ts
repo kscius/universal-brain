@@ -747,6 +747,16 @@ function page<T extends StampRow, R>(
   };
 }
 
+export async function countOpenOutbox(pool: pg.Pool): Promise<number> {
+  const result = await pool.query<{ count: string }>(
+    `SELECT count(*)::text AS count
+     FROM outbox_events
+     WHERE status IN ('pending', 'claimed')`,
+  );
+  const count = Number(result.rows[0]?.count ?? "0");
+  return Number.isSafeInteger(count) ? count : 0;
+}
+
 function olderThan(
   alias: "p" | "s" | "o",
   timeParam: number,

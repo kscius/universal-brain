@@ -1,5 +1,7 @@
 # API contract principles
 
+**M5 operations:** `GET /api/v1/organizations/:organizationId/operations` is admin-only. It returns the active resource profile, configured CPU and memory caps, `workerBatch`, process `rssBytes` and `heapUsedBytes`, and `{ retention, setCount }` for backup directories. `measured` is false. It does not return filesystem paths, database URLs, or secrets.
+
 **M5 addition:** `POST /api/v1/organizations/:organizationId/exports` requires an admin key for that organization. The body is `{ exportId, tables, objectCount }`. It does not return dump bytes, database URLs, or key hashes. `POST /api/v1/organizations/:organizationId/keys/:keyId/rotate` returns the new secret once in `{ id, name, scopes, apiKey }`. `GET /api/v1/organizations/:organizationId/audit` is admin-only and returns `{ items, nextCursor }` with ids, actor key ids, actions, target ids, and timestamps — not secrets.
 
 **M1 status:** health routes stay unversioned. `GET /api/v1` is service identity. Canonical routes live under `/api/v1/organizations/...` for workspaces, projects, agents, sessions, ingestions, and source objects. Ingestion writes require an `Idempotency-Key` header. OpenAPI is not published yet. Do not send secrets in source bytes; matching payloads are rejected and not stored.

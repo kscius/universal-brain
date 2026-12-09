@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   BackupError,
   backupsToDelete,
+  countBackupSets,
   pathsOverlap,
   pruneBackupSets,
   resolveBackupChild,
@@ -43,7 +44,9 @@ describe("backup paths", () => {
     await symlink(outside, path.join(root, linked));
     await writeFile(path.join(outside, "keep.txt"), "stay");
 
+    await expect(countBackupSets(root)).resolves.toBe(2);
     await expect(pruneBackupSets(root, 1)).resolves.toEqual([linked]);
+    await expect(countBackupSets(path.join(root, "missing"))).resolves.toBe(0);
     await expect(readKept(outside)).resolves.toBe("stay");
   });
 });

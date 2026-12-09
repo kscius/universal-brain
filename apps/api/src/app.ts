@@ -31,6 +31,10 @@ import {
 import { registerIndexerRoutes } from "./indexer-routes.js";
 import { registerKnowledgeRoutes } from "./knowledge-routes.js";
 import { registerM2Routes } from "./m2-routes.js";
+import {
+  registerOperationsRoutes,
+  type OperationsRead,
+} from "./operations-routes.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -61,6 +65,7 @@ export interface ApiDependencies {
   readonly exporter?: OrganizationExporter;
   readonly scanRoots?: readonly string[];
   readonly access?: AccessGate;
+  readonly operations?: () => Promise<OperationsRead>;
 }
 
 export function buildApp(
@@ -160,6 +165,9 @@ export function buildApp(
         deps.ingestion.store,
       );
     }
+    if (deps.operations) {
+      registerOperationsRoutes(protectedRoutes, deps.operations);
+    }
   });
 
   return app;
@@ -223,7 +231,7 @@ function registerBootstrap(app: FastifyInstance, deps: ApiDependencies): void {
 
 function scopeFor(request: FastifyRequest): ApiScope {
   const path = request.url.split("?")[0] ?? request.url;
-  if (path.endsWith("/audit")) return "admin";
+  if (path.endsWith("/audit") || path.endsWith("/operations")) return "admin";
   if (request.method === "GET" || request.method === "HEAD") return "read";
   if (path.endsWith("/ingestions") || path.endsWith("/imports/jsonl")) {
     return "ingest";

@@ -1,6 +1,11 @@
 import path from "node:path";
 import { z } from "zod";
 import { ConfigError, redactSecrets } from "./errors.js";
+import {
+  resourceProfile,
+  RESOURCE_PROFILE_NAMES,
+  type ResourceProfileName,
+} from "./profiles.js";
 import { LLM_PROVIDERS, type LlmProviderStatus } from "./providers.js";
 
 const SECRET_FIELDS = [
@@ -63,6 +68,7 @@ const envSchema = z.object({
   SCAN_ROOTS: z.string().default(""),
   BACKUP_PATH: z.string().min(1).default("/var/lib/universal-brain/backups"),
   BACKUP_RETENTION: z.coerce.number().int().min(1).max(100).default(7),
+  RESOURCE_PROFILE: z.enum(RESOURCE_PROFILE_NAMES).default("standard"),
 });
 
 function splitScanRoots(value: string): readonly string[] {
@@ -101,6 +107,8 @@ export interface AppConfigPublic {
   readonly scanRoots: readonly string[];
   readonly backupPath: string;
   readonly backupRetention: number;
+  readonly resourceProfile: ResourceProfileName;
+  readonly workerBatch: number;
   readonly llmProviders: readonly LlmProviderStatus[];
 }
 
@@ -155,6 +163,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     scanRoots: splitScanRoots(data.SCAN_ROOTS),
     backupPath: data.BACKUP_PATH,
     backupRetention: data.BACKUP_RETENTION,
+    resourceProfile: data.RESOURCE_PROFILE,
+    workerBatch: resourceProfile(data.RESOURCE_PROFILE).workerBatch,
     llmProviders,
     llmCredentials,
     ...(data.BOOTSTRAP_TOKEN ? { bootstrapToken: data.BOOTSTRAP_TOKEN } : {}),
@@ -172,6 +182,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
         scanRoots: splitScanRoots(data.SCAN_ROOTS),
         backupPath: data.BACKUP_PATH,
         backupRetention: data.BACKUP_RETENTION,
+        resourceProfile: data.RESOURCE_PROFILE,
+        workerBatch: resourceProfile(data.RESOURCE_PROFILE).workerBatch,
         llmProviders,
       };
     },

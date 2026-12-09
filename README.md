@@ -122,7 +122,7 @@ M0 accepts three optional API keys and does not call the providers:
 - MCP tools remain `ingest_event`, `list_project_sessions`, and `get_session_transcript`
 - API keys are hashed. The plaintext is returned once by bootstrap or key creation
 - No claim of complete capture from Claude Code, Cursor, Codex, or Hermes. Those providers are listed as unsupported
-- No measured production resource profile
+- Resource profiles (`lite`, `standard`, `performance`) are configured CPU and memory caps. `GET /api/v1/organizations/:organizationId/operations` returns those caps, a process memory sample, and a backup-set count, with `measured: false`. That sample is not a production capacity guarantee.
 - Raw bytes stay immutable. The worker projects them after the outbox row is already stored.
 
 ## Repository map
