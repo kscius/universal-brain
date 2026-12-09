@@ -118,8 +118,8 @@ M0 accepts three optional API keys and does not call the providers:
 
 Do these in order. Do not start a later item because an earlier one is unfinished.
 
-1. A second dashboard screen that calls `GET /api/v1/organizations/:organizationId/workspaces/:workspaceId/projects/:projectId/knowledge/search`. The API key stays in the server environment. The HTML must not contain it.
-2. The same screen can list snapshots from the existing indexer reads (`.../snapshots` and `.../snapshots/:snapshotId/diff`). Still no graph and no timeline.
+1. Knowledge search is `GET /search` on the deferred dashboard. It calls the existing knowledge search route with `DASHBOARD_API_KEY`. Leave that variable unset and the page says search is not configured. The HTML does not contain the key.
+2. The next screen lists snapshots from the existing indexer reads (`.../snapshots` and `.../snapshots/:snapshotId/diff`). Still no graph and no timeline.
 3. Leave BullMQ until a consumer needs delayed retries. Today non-scan outbox rows are pushed to the Redis list `ub:m1:outbox`, and nothing reads that list. Extraction claims rows in PostgreSQL. PostgreSQL stays the recovery authority.
 4. Embeddings and hybrid rank wait for a chosen provider. Keep them out of the API process. Leave `measured` false.
 5. Backup encryption, MCP transcript audit, and live provider capture wait until each interface is verified.

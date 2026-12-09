@@ -12,4 +12,4 @@ The process reads `GET /health/live`, `GET /health/ready`, `GET /api/v1`, and `G
 
 Search, a graph, and a timeline are not on this page. This is not a Next.js app.
 
-The next screen is knowledge search. The route already exists. The API key stays in the server environment and must not appear in the HTML. Snapshot list and diff come after that. See the README section "Next tasks".
+`GET /search` calls the existing knowledge search route when `DASHBOARD_API_KEY` is set. The key stays on the server. Leave it unset and the page says search is not configured. Snapshot list and diff are the next screen.

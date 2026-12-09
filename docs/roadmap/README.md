@@ -49,8 +49,8 @@
 
 ## Next, in this order
 
-1. Dashboard search against the existing knowledge search route. The API key stays on the server.
-2. Dashboard snapshot list and diff from the existing indexer reads.
+1. Dashboard search is `GET /search`. The API key stays in `DASHBOARD_API_KEY` and is not rendered.
+2. Dashboard snapshot list and diff from the existing indexer reads. This is the next screen.
 3. BullMQ only when a consumer needs delayed retries. The Redis list `ub:m1:outbox` has no reader yet.
 4. Embeddings and hybrid rank only after a provider is chosen. `measured` stays false.
 5. Backup encryption, MCP transcript audit, and live provider capture only with a verified interface.

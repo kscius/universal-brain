@@ -1,5 +1,6 @@
 import { createDashboardServer } from "./server.js";
 import { parseApiOrigin } from "./origin.js";
+import { readApiKey } from "./search.js";
 
 function portFrom(raw: string | undefined): number {
   const value = Number(raw ?? "4002");
@@ -22,7 +23,10 @@ const origin = parseApiOrigin(
 );
 const port = portFrom(process.env.DASHBOARD_PORT);
 const host = hostFrom(process.env.DASHBOARD_HOST);
-const server = createDashboardServer({ origin });
+const server = createDashboardServer({
+  origin,
+  apiKey: readApiKey(process.env.DASHBOARD_API_KEY),
+});
 
 server.listen(port, host, () => {
   process.stdout.write(

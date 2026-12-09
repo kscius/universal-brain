@@ -197,6 +197,7 @@ services:
       API_ORIGIN: http://api:4000
       DASHBOARD_HOST: 0.0.0.0
       DASHBOARD_PORT: "4002"
+      DASHBOARD_API_KEY: ${DASHBOARD_API_KEY:-}
     ports:
       - "127.0.0.1:${DASHBOARD_HOST_PORT:-4002}:4002"
     depends_on:

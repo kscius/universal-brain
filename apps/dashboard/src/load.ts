@@ -90,7 +90,7 @@ export function parseCapabilities(
   return rows;
 }
 
-async function readCapped(response: Response): Promise<string | null> {
+export async function readCapped(response: Response): Promise<string | null> {
   const declared = response.headers.get("content-length");
   if (declared !== null && Number(declared) > BODY_CAP) return null;
   if (!response.body) return "";
