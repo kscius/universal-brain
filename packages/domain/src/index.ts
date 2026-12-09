@@ -23,13 +23,14 @@ export {
   generateApiKey,
   hashApiKey,
   isApiScope,
+  isAuditAction,
   parseApiKeyHeader,
   parseScopes,
   scopesAllow,
   secretMatches,
 } from "./access.js";
-export { API_SCOPES } from "./access.js";
-export type { ApiScope as AccessScope } from "./access.js";
+export { API_SCOPES, AUDIT_ACTIONS } from "./access.js";
+export type { ApiScope as AccessScope, AuditAction } from "./access.js";
 export { PROVIDER_CAPABILITIES } from "./capabilities.js";
 export type { ProviderCapability } from "./capabilities.js";
 export { parseJsonlEvents } from "./jsonl.js";
@@ -61,6 +62,7 @@ export type {
   AgentRecord,
   ApiKeyRecord,
   ApiScope,
+  AuditEvent,
   CanonicalStore,
   CatalogStore,
   ClaimedOutbox,

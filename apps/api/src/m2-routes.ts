@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   generateApiKey,
+  parseCursor,
   parseJsonlEvents,
   parseName,
   parseScopes,
@@ -77,6 +78,13 @@ export function registerM2Routes(
         keyHash: generated.keyHash,
         scopes: parseScopes(request.body.scopes),
       });
+      await ingestion.store.appendAudit({
+        id: randomUUID(),
+        organizationId: principal.organizationId,
+        actorKeyId: principal.keyId,
+        action: "key.created",
+        targetId: created.id,
+      });
       return reply.code(201).send({
         id: created.id,
         name: created.name,
@@ -96,7 +104,72 @@ export function registerM2Routes(
         parseUuid(request.params.keyId),
       );
       if (!revoked) return reply.code(404).send({ error: "scope_not_found" });
+      await ingestion.store.appendAudit({
+        id: randomUUID(),
+        organizationId: principal.organizationId,
+        actorKeyId: principal.keyId,
+        action: "key.revoked",
+        targetId: parseUuid(request.params.keyId),
+      });
       return { revoked: true };
+    },
+  );
+
+  app.post<{ Params: KeyParams }>(
+    "/api/v1/organizations/:organizationId/keys/:keyId/rotate",
+    async (request, reply) => {
+      const principal = requirePrincipal(request, reply);
+      if (!principal) return;
+      const generated = generateApiKey();
+      const rotated = await ingestion.store.rotateApiKey({
+        organizationId: principal.organizationId,
+        keyId: parseUuid(request.params.keyId),
+        replacementId: randomUUID(),
+        replacementHash: generated.keyHash,
+        actorKeyId: principal.keyId,
+        auditId: randomUUID(),
+      });
+      if (!rotated) return reply.code(404).send({ error: "scope_not_found" });
+      return reply.code(201).send({
+        id: rotated.id,
+        name: rotated.name,
+        scopes: rotated.scopes,
+        apiKey: generated.secret,
+      });
+    },
+  );
+
+  app.get<{ Params: OrgParams; Querystring: { cursor?: string } }>(
+    "/api/v1/organizations/:organizationId/audit",
+    {
+      schema: {
+        querystring: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            cursor: { type: "string" },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const principal = requirePrincipal(request, reply);
+      if (!principal) return;
+      const listed = await ingestion.store.listAudit({
+        organizationId: principal.organizationId,
+        limit: 50,
+        cursor: parseCursor(request.query.cursor),
+      });
+      return {
+        items: listed.items.map((item) => ({
+          id: item.id,
+          actorKeyId: item.actorKeyId,
+          action: item.action,
+          targetId: item.targetId,
+          createdAt: item.createdAt,
+        })),
+        nextCursor: listed.nextCursor,
+      };
     },
   );
 
@@ -112,6 +185,13 @@ export function registerM2Routes(
         sessionId: parseUuid(request.params.sessionId),
       });
       if (!found) return reply.code(404).send({ error: "scope_not_found" });
+      await ingestion.store.appendAudit({
+        id: randomUUID(),
+        organizationId: principal.organizationId,
+        actorKeyId: principal.keyId,
+        action: "transcript.read",
+        targetId: parseUuid(request.params.sessionId),
+      });
       const events = [];
       for (const event of found.events) {
         const text = await readText(

@@ -29,4 +29,6 @@
 - Audit access to sensitive source and administrative actions.
 - Encrypted backup option and documented key management.
 
+This slice implements hashed keys, scopes, revocation, rotation, and audit of admin actions and HTTP transcript reads. MCP `get_session_transcript` is not audited. No new role names. No backup encryption.
+
 This is an initial baseline, not a completed security audit.

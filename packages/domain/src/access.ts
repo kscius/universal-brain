@@ -5,6 +5,21 @@ export const API_SCOPES = ["admin", "ingest", "read"] as const;
 
 export type ApiScope = (typeof API_SCOPES)[number];
 
+export const AUDIT_ACTIONS = [
+  "key.created",
+  "key.revoked",
+  "key.rotated",
+  "organization.bootstrapped",
+  "organization.exported",
+  "transcript.read",
+] as const;
+
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+export function isAuditAction(value: string): value is AuditAction {
+  return (AUDIT_ACTIONS as readonly string[]).includes(value);
+}
+
 const API_KEY_PATTERN = /^ub_[A-Za-z0-9_-]{43}$/;
 
 export function generateApiKey(): {

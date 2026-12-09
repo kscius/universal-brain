@@ -73,6 +73,9 @@ function idleIngestion(): IngestionRuntime {
       createApiKey: unused,
       findActiveKeyByHash: unused,
       revokeApiKey: unused,
+      appendAudit: unused,
+      listAudit: unused,
+      rotateApiKey: unused,
       listSessionEvents: unused,
     },
   };

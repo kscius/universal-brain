@@ -290,6 +290,116 @@ if (!hasDependencies) {
       ]);
       await server.close();
     });
+
+    it("rotates a key, rejects the old secret, and writes one audit row", async () => {
+      await migrate(pool, migrationsDir);
+      const organization = await store.createOrganization({
+        id: randomUUID(),
+        name: "Rotate org",
+      });
+      const other = await store.createOrganization({
+        id: randomUUID(),
+        name: "Rotate other",
+      });
+      const generated = generateApiKey();
+      const key = await store.createApiKey({
+        id: randomUUID(),
+        organizationId: organization.id,
+        name: "rotating",
+        keyHash: generated.keyHash,
+        scopes: ["admin"],
+      });
+      const server = buildApp({
+        checkReady: async () => ({
+          status: "ready",
+          checks: { postgres: "ok", pgvector: "ok", redis: "ok" },
+        }),
+        service: {
+          name: "universal-brain",
+          version: "0.1.0",
+          milestone: "M5",
+          llmProviders: [],
+        },
+        ingestion: {
+          maxBytes: config.ingestMaxBytes,
+          objects: {
+            put: async () => ({
+              sha256: "a".repeat(64),
+              size: 1,
+              created: true,
+            }),
+            read: async () => new Uint8Array(),
+            remove: async () => undefined,
+          },
+          store,
+        },
+        access: {
+          authenticate: async (authorization) => {
+            const secret = parseApiKeyHeader(authorization);
+            if (!secret) return null;
+            return store.findActiveKeyByHash(hashApiKey(secret));
+          },
+        },
+      });
+      const rotated = await server.inject({
+        method: "POST",
+        url: `/api/v1/organizations/${organization.id}/keys/${key.id}/rotate`,
+        headers: { authorization: `Bearer ${generated.secret}` },
+      });
+      expect(rotated.statusCode).toBe(201);
+      const body = rotated.json<{
+        id: string;
+        name: string;
+        scopes: string[];
+        apiKey: string;
+      }>();
+      expect(body.id).not.toBe(key.id);
+      expect(body.name).toBe("rotating");
+      expect(body.scopes).toEqual(["admin"]);
+      expect(body.apiKey.startsWith("ub_")).toBe(true);
+      expect(rotated.body).not.toContain(generated.keyHash);
+
+      const oldDenied = await server.inject({
+        method: "GET",
+        url: `/api/v1/organizations/${organization.id}/audit`,
+        headers: { authorization: `Bearer ${generated.secret}` },
+      });
+      expect(oldDenied.statusCode).toBe(401);
+
+      const listed = await server.inject({
+        method: "GET",
+        url: `/api/v1/organizations/${organization.id}/audit`,
+        headers: { authorization: `Bearer ${body.apiKey}` },
+      });
+      expect(listed.statusCode).toBe(200);
+      expect(listed.json()).toMatchObject({
+        items: expect.arrayContaining([
+          expect.objectContaining({
+            action: "key.rotated",
+            targetId: key.id,
+          }),
+        ]),
+      });
+
+      const foreign = await server.inject({
+        method: "GET",
+        url: `/api/v1/organizations/${other.id}/audit`,
+        headers: { authorization: `Bearer ${body.apiKey}` },
+      });
+      expect(foreign.statusCode).toBe(404);
+
+      const audits = await reader.query<{ action: string }>(
+        `SELECT action FROM audit_events
+         WHERE organization_id = $1 AND action = 'key.rotated' AND target_id = $2`,
+        [organization.id, key.id],
+      );
+      expect(audits.rows).toHaveLength(1);
+
+      await pool.query("DELETE FROM organizations WHERE id = ANY($1::uuid[])", [
+        [organization.id, other.id],
+      ]);
+      await server.close();
+    });
   });
 }
 

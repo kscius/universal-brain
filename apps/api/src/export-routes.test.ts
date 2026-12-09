@@ -81,6 +81,9 @@ function principal(authorization: string | undefined): Principal | null {
 }
 
 function idleIngestion(): IngestionRuntime {
+  const unused = async (): Promise<never> => {
+    throw new Error("ingestion_unused");
+  };
   return {
     maxBytes: 1024,
     objects: {
@@ -88,6 +91,29 @@ function idleIngestion(): IngestionRuntime {
       read: async () => new Uint8Array(),
       remove: async () => undefined,
     },
-    store: {} as IngestionRuntime["store"],
+    store: {
+      createOrganization: unused,
+      createWorkspace: unused,
+      createProject: unused,
+      listProjects: unused,
+      createAgent: unused,
+      createSession: unused,
+      listSessions: unused,
+      getIngestion: unused,
+      listSourceObjects: unused,
+      getSourceObject: unused,
+      claimOutbox: unused,
+      markOutboxDispatched: unused,
+      markOutboxPending: unused,
+      markOutboxDead: unused,
+      withWork: unused,
+      createApiKey: unused,
+      findActiveKeyByHash: unused,
+      revokeApiKey: unused,
+      appendAudit: async () => undefined,
+      listAudit: unused,
+      rotateApiKey: unused,
+      listSessionEvents: unused,
+    },
   };
 }

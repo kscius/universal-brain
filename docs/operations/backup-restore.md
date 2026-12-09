@@ -6,7 +6,7 @@ This slice writes a backup directory under `BACKUP_PATH`. The directory holds `m
 
 `BACKUP_RETENTION` (default 7) deletes older `backup-*` directories. It does not delete `exports/`, the object store, or database rows. Export directories stay until an operator removes them.
 
-`POST /api/v1/organizations/:organizationId/exports` requires an admin key for that organization. The response is `{ exportId, tables, objectCount }`. The files stay on the server. Rows and objects that belong only to another organization are not included.
+`POST /api/v1/organizations/:organizationId/exports` requires an admin key for that organization. The response is `{ exportId, tables, objectCount }`. The files stay on the server. Rows and objects that belong only to another organization are not included. `audit_events` is included in the backup and in the organization export.
 
 Not in this slice: backup encryption, a measured recovery-point or recovery-time objective, and a dashboard.
 

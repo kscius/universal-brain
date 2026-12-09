@@ -25,10 +25,13 @@ import {
 } from "@universal-brain/domain";
 import type { DatabasePool } from "./pool.js";
 import {
+  appendAudit,
   createApiKey,
   findActiveKeyByHash,
+  listAudit,
   listSessionEvents,
   revokeApiKey,
+  rotateApiKey,
 } from "./gateway.js";
 
 const SOURCE_RECEIVED = "source.received";
@@ -82,6 +85,9 @@ export function createCanonicalStore(pool: DatabasePool): CanonicalStore {
     findActiveKeyByHash: (keyHash) => findActiveKeyByHash(pool, keyHash),
     revokeApiKey: (organizationId, keyId) =>
       revokeApiKey(pool, organizationId, keyId),
+    appendAudit: (input) => appendAudit(pool, input),
+    listAudit: (query) => listAudit(pool, query),
+    rotateApiKey: (input) => rotateApiKey(pool, input),
     listSessionEvents: (scope) => listSessionEvents(pool, scope),
   };
 }

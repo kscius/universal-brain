@@ -1,3 +1,5 @@
+import type { AuditAction } from "./access.js";
+
 export type OutboxStatus = "pending" | "claimed" | "dispatched" | "dead";
 
 export interface OrganizationRecord {
@@ -51,6 +53,15 @@ export interface ApiKeyRecord {
   readonly scopes: readonly ApiScope[];
   readonly createdAt: string;
   readonly revokedAt: string | null;
+}
+
+export interface AuditEvent {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly actorKeyId: string | null;
+  readonly action: AuditAction;
+  readonly targetId: string | null;
+  readonly createdAt: string;
 }
 
 export interface SessionEventRecord {
@@ -238,6 +249,30 @@ export interface CatalogStore {
   }): Promise<ApiKeyRecord>;
   findActiveKeyByHash(keyHash: string): Promise<Principal | null>;
   revokeApiKey(organizationId: string, keyId: string): Promise<boolean>;
+  appendAudit(input: {
+    readonly id: string;
+    readonly organizationId: string;
+    readonly actorKeyId: string | null;
+    readonly action: AuditAction;
+    readonly targetId: string | null;
+  }): Promise<void>;
+  listAudit(query: {
+    readonly organizationId: string;
+    readonly limit: number;
+    readonly cursor: { readonly createdAt: string; readonly id: string } | null;
+  }): Promise<Page<AuditEvent>>;
+  rotateApiKey(input: {
+    readonly organizationId: string;
+    readonly keyId: string;
+    readonly replacementId: string;
+    readonly replacementHash: string;
+    readonly actorKeyId: string;
+    readonly auditId: string;
+  }): Promise<{
+    readonly id: string;
+    readonly name: string;
+    readonly scopes: readonly ApiScope[];
+  } | null>;
   listSessionEvents(scope: SessionScope): Promise<{
     readonly events: readonly SessionEventRecord[];
     readonly truncated: boolean;

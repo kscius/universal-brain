@@ -154,7 +154,11 @@ export function buildApp(
       );
     }
     if (deps.exporter) {
-      registerExportRoutes(protectedRoutes, deps.exporter);
+      registerExportRoutes(
+        protectedRoutes,
+        deps.exporter,
+        deps.ingestion.store,
+      );
     }
   });
 
@@ -201,6 +205,13 @@ function registerBootstrap(app: FastifyInstance, deps: ApiDependencies): void {
         keyHash: generated.keyHash,
         scopes: ["admin"],
       });
+      await deps.ingestion.store.appendAudit({
+        id: randomUUID(),
+        organizationId: organization.id,
+        actorKeyId: null,
+        action: "organization.bootstrapped",
+        targetId: organization.id,
+      });
       return reply.code(201).send({
         organizationId: organization.id,
         keyId: key.id,
@@ -212,6 +223,7 @@ function registerBootstrap(app: FastifyInstance, deps: ApiDependencies): void {
 
 function scopeFor(request: FastifyRequest): ApiScope {
   const path = request.url.split("?")[0] ?? request.url;
+  if (path.endsWith("/audit")) return "admin";
   if (request.method === "GET" || request.method === "HEAD") return "read";
   if (path.endsWith("/ingestions") || path.endsWith("/imports/jsonl")) {
     return "ingest";

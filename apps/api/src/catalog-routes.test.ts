@@ -34,6 +34,9 @@ function idleIngestion(): IngestionRuntime {
       createApiKey: unused,
       findActiveKeyByHash: unused,
       revokeApiKey: unused,
+      appendAudit: unused,
+      listAudit: unused,
+      rotateApiKey: unused,
       listSessionEvents: unused,
     },
   };
@@ -117,6 +120,7 @@ describe("m2 route guard", () => {
         revokedAt: null,
       };
     };
+    ingestion.store.appendAudit = async () => undefined;
     const server = buildApp({
       checkReady: async () => ready,
       service: {

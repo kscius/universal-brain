@@ -114,6 +114,11 @@ if (!hasDependencies) {
         expect(restored.rows[0]?.created_at.toISOString()).toBe(
           fixture.createdAt,
         );
+        const restoredAudit = await pool.query<{ id: string }>(
+          "SELECT id FROM audit_events WHERE id = $1",
+          [fixture.auditA],
+        );
+        expect(restoredAudit.rows[0]?.id).toBe(fixture.auditA);
         expect(sha256Hex(await objects.read(fixture.onlyA))).toBe(
           fixture.onlyA,
         );
@@ -155,6 +160,13 @@ if (!hasDependencies) {
         "utf8",
       );
       expect(allTables).not.toContain(fixture.orgB);
+      const exportedAudit = await readFile(
+        path.join(exportDir, "tables", "audit_events.jsonl"),
+        "utf8",
+      );
+      expect(exportedAudit).toContain(fixture.auditA);
+      expect(exportedAudit).not.toContain(fixture.auditB);
+      expect(exportedAudit).not.toContain(fixture.orgB);
       await expect(
         readFile(
           path.join(exportDir, "objects", objectRelativePath(fixture.onlyB)),
@@ -237,6 +249,8 @@ async function insertFixture(
   shared: string;
   onlyA: string;
   onlyB: string;
+  auditA: string;
+  auditB: string;
   createdAt: string;
 }> {
   const orgA = randomUUID();
@@ -257,6 +271,8 @@ async function insertFixture(
   const knowledgeA = randomUUID();
   const knowledgeB = randomUUID();
   const keyA = randomUUID();
+  const auditA = randomUUID();
+  const auditB = randomUUID();
   const keyHash =
     randomUUID().replace(/-/g, "") + randomUUID().replace(/-/g, "");
   const sharedBytes = new TextEncoder().encode("shared-object");
@@ -340,6 +356,12 @@ async function insertFixture(
     [keyA, orgA, keyHash],
   );
   await pool.query(
+    `INSERT INTO audit_events (id, organization_id, actor_key_id, action, target_id)
+     VALUES ($1, $2, $3, 'key.created', $3),
+            ($4, $5, NULL, 'organization.bootstrapped', $5)`,
+    [auditA, orgA, keyA, auditB, orgB],
+  );
+  await pool.query(
     `INSERT INTO knowledge_records (
        id, project_id, layer, statement, epistemic_status, confidence,
        extractor_name, extractor_version, source_object_id, event_id
@@ -367,6 +389,8 @@ async function insertFixture(
     shared,
     onlyA,
     onlyB,
+    auditA,
+    auditB,
     createdAt: created.rows[0]?.created_at.toISOString() ?? "",
   };
 }

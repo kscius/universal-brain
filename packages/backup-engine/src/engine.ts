@@ -37,6 +37,7 @@ const DATA_TABLES = [
   "project_snapshots",
   "snapshot_entries",
   "persistence_markers",
+  "audit_events",
 ] as const;
 
 const SELF_FK = new Set(["conflict_with", "superseded_by"]);
@@ -51,6 +52,7 @@ const EXPORT_FILTERS: Record<string, string> = {
   organizations: "id = current_setting('ub.organization_id')::uuid",
   workspaces: "organization_id = current_setting('ub.organization_id')::uuid",
   api_keys: "organization_id = current_setting('ub.organization_id')::uuid",
+  audit_events: "organization_id = current_setting('ub.organization_id')::uuid",
   projects: `workspace_id IN (
     SELECT id FROM workspaces
     WHERE organization_id = current_setting('ub.organization_id')::uuid
