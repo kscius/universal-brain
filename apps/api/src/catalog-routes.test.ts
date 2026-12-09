@@ -48,7 +48,7 @@ function app() {
     service: {
       name: "universal-brain",
       version: "0.1.0",
-      milestone: "M4",
+      milestone: "M5",
       llmProviders: [],
     },
     ingestion: idleIngestion(),
@@ -122,7 +122,7 @@ describe("m2 route guard", () => {
       service: {
         name: "universal-brain",
         version: "0.1.0",
-        milestone: "M4",
+        milestone: "M5",
         llmProviders: [],
       },
       ingestion,

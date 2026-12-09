@@ -1,6 +1,8 @@
 # API contract principles
 
-**M1 status:** health routes stay unversioned. `GET /api/v1` is service identity. Canonical routes live under `/api/v1/organizations/...` for workspaces, projects, agents, sessions, ingestions, and source objects. Ingestion writes require an `Idempotency-Key` header. There is still no auth and no OpenAPI document. Do not send secrets in source bytes; matching payloads are rejected and not stored.
+**M5 addition:** `POST /api/v1/organizations/:organizationId/exports` requires an admin key for that organization. The body is `{ exportId, tables, objectCount }`. It does not return dump bytes, database URLs, or key hashes.
+
+**M1 status:** health routes stay unversioned. `GET /api/v1` is service identity. Canonical routes live under `/api/v1/organizations/...` for workspaces, projects, agents, sessions, ingestions, and source objects. Ingestion writes require an `Idempotency-Key` header. OpenAPI is not published yet. Do not send secrets in source bytes; matching payloads are rejected and not stored.
 
 - Prefix: `/api/v1`.
 - OpenAPI is the source of truth for REST contracts.

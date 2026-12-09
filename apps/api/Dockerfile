@@ -10,6 +10,7 @@ COPY packages/raw-storage/package.json packages/raw-storage/
 COPY packages/ingestion-engine/package.json packages/ingestion-engine/
 COPY packages/database/package.json packages/database/
 COPY packages/sdk/package.json packages/sdk/
+COPY packages/backup-engine/package.json packages/backup-engine/
 COPY apps/api/package.json apps/api/
 COPY apps/worker/package.json apps/worker/
 COPY apps/mcp/package.json apps/mcp/
@@ -20,6 +21,7 @@ COPY packages/domain packages/domain
 COPY packages/raw-storage packages/raw-storage
 COPY packages/ingestion-engine packages/ingestion-engine
 COPY packages/database packages/database
+COPY packages/backup-engine packages/backup-engine
 COPY apps/api apps/api
 COPY apps/worker apps/worker
 COPY infrastructure/postgres/migrations infrastructure/postgres/migrations

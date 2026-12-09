@@ -24,6 +24,10 @@ import {
   statusForDomainCode,
   type IngestionRuntime,
 } from "./catalog-routes.js";
+import {
+  registerExportRoutes,
+  type OrganizationExporter,
+} from "./export-routes.js";
 import { registerIndexerRoutes } from "./indexer-routes.js";
 import { registerKnowledgeRoutes } from "./knowledge-routes.js";
 import { registerM2Routes } from "./m2-routes.js";
@@ -44,7 +48,7 @@ export type { IngestionRuntime };
 export interface ApiServiceInfo {
   readonly name: "universal-brain";
   readonly version: string;
-  readonly milestone: "M4";
+  readonly milestone: "M5";
   readonly llmProviders: readonly LlmProviderStatus[];
 }
 
@@ -54,6 +58,7 @@ export interface ApiDependencies {
   readonly ingestion: IngestionRuntime;
   readonly knowledge?: KnowledgeStore;
   readonly indexer?: IndexerStore;
+  readonly exporter?: OrganizationExporter;
   readonly scanRoots?: readonly string[];
   readonly access?: AccessGate;
 }
@@ -147,6 +152,9 @@ export function buildApp(
         deps.indexer,
         deps.scanRoots ?? [],
       );
+    }
+    if (deps.exporter) {
+      registerExportRoutes(protectedRoutes, deps.exporter);
     }
   });
 

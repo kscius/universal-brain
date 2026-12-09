@@ -6,6 +6,7 @@
     { "path": "packages/raw-storage" },
     { "path": "packages/ingestion-engine" },
     { "path": "packages/database" },
+    { "path": "packages/backup-engine" },
     { "path": "packages/sdk" },
     { "path": "apps/api" },
     { "path": "apps/worker" },

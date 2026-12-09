@@ -1,0 +1,28 @@
+{
+  "name": "@universal-brain/backup-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@universal-brain/config": "workspace:*",
+    "@universal-brain/database": "workspace:*",
+    "@universal-brain/domain": "workspace:*",
+    "@universal-brain/raw-storage": "workspace:*",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.6"
+  }
+}

@@ -11,6 +11,7 @@
     { "path": "../../packages/database" },
     { "path": "../../packages/domain" },
     { "path": "../../packages/ingestion-engine" },
-    { "path": "../../packages/raw-storage" }
+    { "path": "../../packages/raw-storage" },
+    { "path": "../../packages/backup-engine" }
   ]
 }

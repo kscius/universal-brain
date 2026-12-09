@@ -26,6 +26,9 @@ export default defineConfig({
       "@universal-brain/raw-storage": path.resolve(
         "packages/raw-storage/src/index.ts",
       ),
+      "@universal-brain/backup-engine": path.resolve(
+        "packages/backup-engine/src/index.ts",
+      ),
     },
   },
 });

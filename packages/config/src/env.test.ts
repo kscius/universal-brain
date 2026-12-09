@@ -20,12 +20,24 @@ function baseEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
 describe("loadConfig", () => {
   it("defaults the ingest cap and rejects an unbounded value", () => {
     expect(loadConfig(baseEnv()).ingestMaxBytes).toBe(1_048_576);
+    expect(loadConfig(baseEnv()).backupPath).toBe(
+      "/var/lib/universal-brain/backups",
+    );
+    expect(loadConfig(baseEnv()).backupRetention).toBe(7);
     expect(loadConfig(baseEnv()).scanRoots).toEqual([]);
     expect(
       loadConfig(baseEnv({ SCAN_ROOTS: "/srv/work:/srv/other" })).scanRoots,
     ).toEqual(["/srv/work", "/srv/other"]);
     expect(() =>
       loadConfig(baseEnv({ INGEST_MAX_BYTES: "999999999" })),
+    ).toThrow(ConfigError);
+    expect(() =>
+      loadConfig(
+        baseEnv({
+          OBJECT_STORE_PATH: "/tmp/objects",
+          BACKUP_PATH: "/tmp/objects/backups",
+        }),
+      ),
     ).toThrow(ConfigError);
   });
 

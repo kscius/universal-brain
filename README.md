@@ -2,7 +2,7 @@
 
 **A self-hosted, persistent, provider-agnostic knowledge and memory system for AI agents.**
 
-Universal Brain stores authorized source material and will derive consultable knowledge from it. M0 is the runnable foundation. M1 adds the canonical tenant model, SHA-256 object storage, idempotent raw ingestion, and a PostgreSQL outbox. M2 adds hashed API keys, a generic client, JSONL import, and an MCP adapter over those same use cases. M3 projects ingested text into cited knowledge records with a deterministic `rules/v1` extractor. M4 registers an allowlisted project root and stores an incremental file manifest, with hashes, a diff, and the current Git commit when the root is a repository. Neither slice calls an LLM or writes embeddings.
+Universal Brain stores authorized source material and will derive consultable knowledge from it. M0 is the runnable foundation. M1 adds the canonical tenant model, SHA-256 object storage, idempotent raw ingestion, and a PostgreSQL outbox. M2 adds hashed API keys, a generic client, JSONL import, and an MCP adapter over those same use cases. M3 projects ingested text into cited knowledge records with a deterministic `rules/v1` extractor. M4 registers an allowlisted project root and stores an incremental file manifest, with hashes, a diff, and the current Git commit when the root is a repository. M5 writes a coordinated backup of PostgreSQL and the referenced object bytes, restores it after checking those hashes, exports one organization, and deletes old backup directories. Neither slice calls an LLM or writes embeddings.
 
 ## Product principles
 
@@ -118,6 +118,7 @@ M0 accepts three optional API keys and does not call the providers:
 
 - No LLM calls and no embedding writes. `rules/v1` reads `text/plain` and `application/json` only
 - Project scans read `SCAN_ROOTS` only. A home directory, a parent of it, and any symlink are not scanned. Secret filenames are counted and not stored. No dashboard
+- Backups have no encryption and no measured recovery-point or recovery-time objective. `POST /api/v1/organizations/:organizationId/exports` returns an id and counts, not dump bytes. Full backup and restore stay on `node packages/backup-engine/dist/cli.js` after `pnpm build`
 - MCP tools remain `ingest_event`, `list_project_sessions`, and `get_session_transcript`
 - API keys are hashed. The plaintext is returned once by bootstrap or key creation
 - No claim of complete capture from Claude Code, Cursor, Codex, or Hermes. Those providers are listed as unsupported
@@ -135,6 +136,7 @@ packages/config       Environment parsing
 packages/domain       Validation and ports
 packages/database     Pool, migrations, canonical SQL
 packages/raw-storage  Filesystem object store
+packages/backup-engine  Backup, restore, and organization export
 packages/ingestion-engine  Idempotent ingest and dispatch
 packages/sdk          Generic REST client for ingest and JSONL import
 infrastructure/       Compose assets, SQL migrations, persistence script

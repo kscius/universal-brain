@@ -32,6 +32,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@universal-brain/backup-engine':
+        specifier: workspace:*
+        version: link:../../packages/backup-engine
       '@universal-brain/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -86,6 +89,28 @@ importers:
       '@universal-brain/raw-storage':
         specifier: workspace:*
         version: link:../../packages/raw-storage
+
+  packages/backup-engine:
+    dependencies:
+      '@universal-brain/config':
+        specifier: workspace:*
+        version: link:../config
+      '@universal-brain/database':
+        specifier: workspace:*
+        version: link:../database
+      '@universal-brain/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@universal-brain/raw-storage':
+        specifier: workspace:*
+        version: link:../raw-storage
+      pg:
+        specifier: ^8.16.3
+        version: 8.23.1
+    devDependencies:
+      '@types/pg':
+        specifier: ^8.15.6
+        version: 8.23.1
 
   packages/config:
     dependencies:

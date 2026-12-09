@@ -57,6 +57,8 @@ services:
       REDIS_URL: redis://redis:6379
       MIGRATIONS_DIR: /app/infrastructure/postgres/migrations
       OBJECT_STORE_PATH: ${OBJECT_STORE_PATH:-/var/lib/universal-brain/objects}
+      BACKUP_PATH: ${BACKUP_PATH:-/var/lib/universal-brain/backups}
+      BACKUP_RETENTION: ${BACKUP_RETENTION:-7}
       INGEST_MAX_BYTES: ${INGEST_MAX_BYTES:-1048576}
       SCAN_ROOTS: ${SCAN_ROOTS:-}
       API_HOST: 0.0.0.0
@@ -67,6 +69,7 @@ services:
       BOOTSTRAP_TOKEN: ${BOOTSTRAP_TOKEN:-}
     volumes:
       - object_data:/var/lib/universal-brain
+      - backup_data:/var/lib/universal-brain/backups
     depends_on:
       postgres:
         condition: service_healthy
@@ -106,6 +109,8 @@ services:
       REDIS_URL: redis://redis:6379
       MIGRATIONS_DIR: /app/infrastructure/postgres/migrations
       OBJECT_STORE_PATH: ${OBJECT_STORE_PATH:-/var/lib/universal-brain/objects}
+      BACKUP_PATH: ${BACKUP_PATH:-/var/lib/universal-brain/backups}
+      BACKUP_RETENTION: ${BACKUP_RETENTION:-7}
       INGEST_MAX_BYTES: ${INGEST_MAX_BYTES:-1048576}
       SCAN_ROOTS: ${SCAN_ROOTS:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -113,6 +118,7 @@ services:
       CURSOR_API_KEY: ${CURSOR_API_KEY:-}
     volumes:
       - object_data:/var/lib/universal-brain
+      - backup_data:/var/lib/universal-brain/backups
     depends_on:
       postgres:
         condition: service_healthy
@@ -143,11 +149,14 @@ services:
       REDIS_URL: redis://redis:6379
       MIGRATIONS_DIR: /app/infrastructure/postgres/migrations
       OBJECT_STORE_PATH: ${OBJECT_STORE_PATH:-/var/lib/universal-brain/objects}
+      BACKUP_PATH: ${BACKUP_PATH:-/var/lib/universal-brain/backups}
+      BACKUP_RETENTION: ${BACKUP_RETENTION:-7}
       INGEST_MAX_BYTES: ${INGEST_MAX_BYTES:-1048576}
       API_HOST: 0.0.0.0
       MCP_PORT: "4001"
     volumes:
       - object_data:/var/lib/universal-brain
+      - backup_data:/var/lib/universal-brain/backups
     depends_on:
       postgres:
         condition: service_healthy
@@ -195,3 +204,4 @@ volumes:
   postgres_data:
   redis_data:
   object_data:
+  backup_data:

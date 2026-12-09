@@ -37,7 +37,7 @@ function idleIngestion(): IngestionRuntime {
 const service = {
   name: "universal-brain" as const,
   version: "0.1.0",
-  milestone: "M4" as const,
+  milestone: "M5" as const,
   llmProviders: [
     {
       id: "anthropic" as const,

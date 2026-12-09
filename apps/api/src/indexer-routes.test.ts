@@ -28,7 +28,7 @@ describe("indexer routes", () => {
       service: {
         name: "universal-brain",
         version: "0.1.0",
-        milestone: "M4",
+        milestone: "M5",
         llmProviders: [],
       },
       ingestion: idleIngestion(),
@@ -68,7 +68,7 @@ describe("indexer routes", () => {
       service: {
         name: "universal-brain",
         version: "0.1.0",
-        milestone: "M4",
+        milestone: "M5",
         llmProviders: [],
       },
       ingestion: idleIngestion(),

@@ -14,6 +14,10 @@ import {
 } from "@universal-brain/database";
 import { hashApiKey, parseApiKeyHeader } from "@universal-brain/domain";
 import { createFilesystemObjectStore } from "@universal-brain/raw-storage";
+import {
+  createBackupPool,
+  exportOrganization,
+} from "@universal-brain/backup-engine";
 import { buildApp } from "./app.js";
 
 const SHUTDOWN_MS = 10_000;
@@ -22,6 +26,8 @@ async function main(): Promise<void> {
   const config = loadConfig();
   const secrets = secretMaterial(config);
   const pool = createPool(config.databaseUrl);
+  const backupPool = createBackupPool(config.databaseUrl);
+  const objects = createFilesystemObjectStore(config.objectStorePath);
   const redis = createRedis(config.redisUrl, "service");
 
   const shutdownState = { closing: false };
@@ -44,16 +50,26 @@ async function main(): Promise<void> {
         service: {
           name: "universal-brain",
           version: "0.1.0",
-          milestone: "M4",
+          milestone: "M5",
           llmProviders: config.llmProviders,
         },
         ingestion: {
           maxBytes: config.ingestMaxBytes,
-          objects: createFilesystemObjectStore(config.objectStorePath),
+          objects,
           store,
         },
         knowledge: createKnowledgeStore(pool),
         indexer: createIndexerStore(pool),
+        exporter: {
+          exportOrganization: (organizationId) =>
+            exportOrganization({
+              pool: backupPool,
+              objects,
+              objectRoot: config.objectStorePath,
+              backupRoot: config.backupPath,
+              organizationId,
+            }),
+        },
         scanRoots: config.scanRoots,
         access: {
           authenticate: async (authorization) => {
@@ -86,6 +102,7 @@ async function main(): Promise<void> {
       try {
         await app.close();
         await pool.end();
+        await backupPool.end();
         redis.disconnect();
         process.exit(0);
       } catch (error) {
@@ -106,8 +123,9 @@ async function main(): Promise<void> {
   } catch (error) {
     try {
       await pool.end();
+      await backupPool.end();
     } catch {
-      // The pool may never have connected.
+      // The pools may never have connected.
     }
     redis.disconnect();
     fail(error);

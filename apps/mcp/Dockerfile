@@ -10,6 +10,7 @@ COPY packages/raw-storage/package.json packages/raw-storage/
 COPY packages/ingestion-engine/package.json packages/ingestion-engine/
 COPY packages/database/package.json packages/database/
 COPY packages/sdk/package.json packages/sdk/
+COPY packages/backup-engine/package.json packages/backup-engine/
 COPY apps/api/package.json apps/api/
 COPY apps/worker/package.json apps/worker/
 COPY apps/mcp/package.json apps/mcp/

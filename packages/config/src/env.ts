@@ -1,3 +1,4 @@
+import path from "node:path";
 import { z } from "zod";
 import { ConfigError, redactSecrets } from "./errors.js";
 import { LLM_PROVIDERS, type LlmProviderStatus } from "./providers.js";
@@ -60,6 +61,8 @@ const envSchema = z.object({
   BOOTSTRAP_TOKEN: optionalSecret(),
   MCP_PORT: z.coerce.number().int().min(1).max(65535).default(4001),
   SCAN_ROOTS: z.string().default(""),
+  BACKUP_PATH: z.string().min(1).default("/var/lib/universal-brain/backups"),
+  BACKUP_RETENTION: z.coerce.number().int().min(1).max(100).default(7),
 });
 
 function splitScanRoots(value: string): readonly string[] {
@@ -96,6 +99,8 @@ export interface AppConfigPublic {
   readonly apiPort: number;
   readonly workerCheckIntervalMs: number;
   readonly scanRoots: readonly string[];
+  readonly backupPath: string;
+  readonly backupRetention: number;
   readonly llmProviders: readonly LlmProviderStatus[];
 }
 
@@ -116,6 +121,12 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   }
 
   const data = parsed.data;
+  if (storagePathsOverlap(data.OBJECT_STORE_PATH, data.BACKUP_PATH)) {
+    throw new ConfigError(
+      ["BACKUP_PATH"],
+      "Invalid configuration:\nBACKUP_PATH: overlaps OBJECT_STORE_PATH",
+    );
+  }
   const credentials = {
     anthropic: data.ANTHROPIC_API_KEY,
     openai: data.OPENAI_API_KEY,
@@ -142,6 +153,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     apiPort: data.API_PORT,
     workerCheckIntervalMs: data.WORKER_CHECK_INTERVAL_MS,
     scanRoots: splitScanRoots(data.SCAN_ROOTS),
+    backupPath: data.BACKUP_PATH,
+    backupRetention: data.BACKUP_RETENTION,
     llmProviders,
     llmCredentials,
     ...(data.BOOTSTRAP_TOKEN ? { bootstrapToken: data.BOOTSTRAP_TOKEN } : {}),
@@ -157,6 +170,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
         apiPort: data.API_PORT,
         workerCheckIntervalMs: data.WORKER_CHECK_INTERVAL_MS,
         scanRoots: splitScanRoots(data.SCAN_ROOTS),
+        backupPath: data.BACKUP_PATH,
+        backupRetention: data.BACKUP_RETENTION,
         llmProviders,
       };
     },
@@ -187,6 +202,16 @@ export function secretMaterial(
     }
   }
   return values.filter((value): value is string => Boolean(value));
+}
+
+function storagePathsOverlap(left: string, right: string): boolean {
+  const a = path.resolve(left);
+  const b = path.resolve(right);
+  return (
+    a === b ||
+    a.startsWith(`${b}${path.sep}`) ||
+    b.startsWith(`${a}${path.sep}`)
+  );
 }
 
 function selectEnv(source: NodeJS.ProcessEnv): Record<string, string> {
