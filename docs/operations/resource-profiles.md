@@ -16,4 +16,4 @@ A host unit test holds a 1 MiB buffer and fails if that process exceeds 512 MiB 
 
 A host test runs `extractRulesV1` on 32 blank-line-separated `@fact` blocks and fails if that call takes 250ms or longer. That is a regression ceiling for the extractor, not a production benchmark. `measured` stays false.
 
-The dashboard remains deferred. MCP transcript reads remain unaudited.
+The status page stays on the deferred Compose profile. It is not part of the measured resource sample. MCP transcript reads remain unaudited.

@@ -193,10 +193,35 @@ services:
     build:
       context: .
       dockerfile: apps/dashboard/Dockerfile
-    restart: "no"
-    networks: [internal]
-    mem_limit: 64m
-    cpus: 0.25
+    environment:
+      API_ORIGIN: http://api:4000
+      DASHBOARD_HOST: 0.0.0.0
+      DASHBOARD_PORT: "4002"
+    ports:
+      - "127.0.0.1:${DASHBOARD_HOST_PORT:-4002}:4002"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [internal, edge]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "--input-type=module",
+          "-e",
+          "const response = await fetch('http://127.0.0.1:4002/health/live'); if (!response.ok) process.exit(1)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+    restart: unless-stopped
+    stop_grace_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
 
 networks:
   internal:

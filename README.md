@@ -2,7 +2,7 @@
 
 **A self-hosted, persistent, provider-agnostic knowledge and memory system for AI agents.**
 
-Universal Brain stores authorized source material and will derive consultable knowledge from it. M0 is the runnable foundation. M1 adds the canonical tenant model, SHA-256 object storage, idempotent raw ingestion, and a PostgreSQL outbox. M2 adds hashed API keys, a generic client, JSONL import, and an MCP adapter over those same use cases. M3 projects ingested text into cited knowledge records with a deterministic `rules/v1` extractor. M4 registers an allowlisted project root and stores an incremental file manifest, with hashes, a diff, and the current Git commit when the root is a repository. M5 writes a coordinated backup of PostgreSQL and the referenced object bytes, restores it after checking those hashes, exports one organization, and deletes old backup directories. It also rotates hashed API keys in one transaction and appends organization-scoped audit rows for admin actions and HTTP transcript reads. Neither slice calls an LLM or writes embeddings.
+Universal Brain stores authorized source material and will derive consultable knowledge from it. M0 is the runnable foundation. M1 adds the canonical tenant model, SHA-256 object storage, idempotent raw ingestion, and a PostgreSQL outbox. M2 adds hashed API keys, a generic client, JSONL import, and an MCP adapter over those same use cases. M3 projects ingested text into cited knowledge records with a deterministic `rules/v1` extractor. M4 registers an allowlisted project root and stores an incremental file manifest, with hashes, a diff, and the current Git commit when the root is a repository. M5 writes a coordinated backup of PostgreSQL and the referenced object bytes, restores it after checking those hashes, exports one organization, and deletes old backup directories. It also rotates hashed API keys in one transaction and appends organization-scoped audit rows for admin actions and HTTP transcript reads. M6 adds a status page on the Compose profile `deferred`. It reads the public health and service routes and does not search. None of these slices call an LLM or write embeddings.
 
 ## Product principles
 
@@ -19,12 +19,12 @@ Universal Brain stores authorized source material and will derive consultable kn
 
 - **Runtime:** Docker Compose
 - **Backend:** TypeScript, Node.js 22, Fastify
-- **Dashboard:** not deployed in M0
+- **Dashboard:** status page on the `deferred` profile, loopback port 4002. It is not part of `docker compose up`.
 - **Database:** PostgreSQL 17 + pgvector
 - **Jobs/cache:** Redis 7.4 with AOF and `noeviction`. BullMQ is not wired yet. PostgreSQL remains the recovery authority.
 - **Object storage:** named volume at `/var/lib/universal-brain`. M1 writes immutable SHA-256 objects under `objects/`.
 - **Interfaces:** `GET /health/live`, `GET /health/ready`, `GET /api/v1`, `GET /api/v1/providers`, `POST /api/v1/bootstrap`, and the canonical routes under `/api/v1/organizations`. Those canonical routes require a bearer API key. MCP listens on `127.0.0.1:4001` and exposes `ingest_event`, `list_project_sessions`, and `get_session_transcript`.
-- **Monorepo:** pnpm workspaces. Implemented packages: `@universal-brain/config`, `@universal-brain/database`, `@universal-brain/api`, `@universal-brain/worker`.
+- **Monorepo:** pnpm workspaces. Implemented apps include `@universal-brain/api`, `@universal-brain/worker`, `@universal-brain/mcp`, and `@universal-brain/dashboard`. The dashboard package has no runtime dependencies.
 - **License:** Apache-2.0
 
 ## Host requirements
@@ -114,10 +114,20 @@ M0 accepts three optional API keys and does not call the providers:
 
 `GET /api/v1` reports whether each one is configured. It does not return the key. Config errors name the variable and do not print the value.
 
+## Next tasks
+
+Do these in order. Do not start a later item because an earlier one is unfinished.
+
+1. A second dashboard screen that calls `GET /api/v1/organizations/:organizationId/workspaces/:workspaceId/projects/:projectId/knowledge/search`. The API key stays in the server environment. The HTML must not contain it.
+2. The same screen can list snapshots from the existing indexer reads (`.../snapshots` and `.../snapshots/:snapshotId/diff`). Still no graph and no timeline.
+3. Leave BullMQ until a consumer needs delayed retries. Today non-scan outbox rows are pushed to the Redis list `ub:m1:outbox`, and nothing reads that list. Extraction claims rows in PostgreSQL. PostgreSQL stays the recovery authority.
+4. Embeddings and hybrid rank wait for a chosen provider. Keep them out of the API process. Leave `measured` false.
+5. Backup encryption, MCP transcript audit, and live provider capture wait until each interface is verified.
+
 ## What this build does not do
 
 - No LLM calls and no embedding writes. `rules/v1` reads `text/plain` and `application/json` only
-- Project scans read `SCAN_ROOTS` only. A home directory, a parent of it, and any symlink are not scanned. Secret filenames are counted and not stored. No dashboard
+- Project scans read `SCAN_ROOTS` only. A home directory, a parent of it, and any symlink are not scanned. Secret filenames are counted and not stored. The status page is off unless you start the `deferred` profile. It does not search, graph, or show a timeline.
 - Backups have no encryption and no measured recovery-point or recovery-time objective. `POST /api/v1/organizations/:organizationId/exports` returns an id and counts, not dump bytes. Full backup and restore stay on `node packages/backup-engine/dist/cli.js` after `pnpm build`
 - MCP tools remain `ingest_event`, `list_project_sessions`, and `get_session_transcript`
 - API keys are hashed. The plaintext is returned once by bootstrap or key creation
@@ -131,7 +141,7 @@ M0 accepts three optional API keys and does not call the providers:
 apps/api              Fastify process
 apps/worker           Outbox dispatch and rules/v1 extraction
 apps/mcp              JSON-RPC adapter for ingest, sessions, and transcript
-apps/dashboard        Documented stub
+apps/dashboard        Status page for the public health and service reads
 packages/config       Environment parsing
 packages/domain       Validation and ports
 packages/database     Pool, migrations, canonical SQL

@@ -9,7 +9,8 @@ M0 and M1 coverage:
 Later layers:
 
 - Unit: domain invariants and pure logic.
-- Integration: object store, outbox, Redis/BullMQ.
+- Integration: object store, outbox, and the Redis list `ub:m1:outbox`. BullMQ is not installed.
+- Dashboard: unit tests in `apps/dashboard/src`. They do not need Postgres.
 - E2E: REST/MCP workflows.
 - Security: tenant isolation, key scopes, prompt-injection boundaries, secret redaction, path traversal.
 - Recovery: process kill, Redis loss, container recreation, object/database consistency.

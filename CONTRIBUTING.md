@@ -1,6 +1,6 @@
 # Contributing
 
-1. Read the architecture overview and non-negotiable requirements.
+1. Read the architecture overview, the non-negotiable requirements, and the "Next tasks" section of the README.
 2. Read relevant ADRs before changing a boundary.
 3. Keep provider-specific logic in adapters.
 4. Add migrations and tests for persisted model changes.

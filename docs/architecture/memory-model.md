@@ -73,4 +73,4 @@ Blocks are separated by a blank line. The first line of a block is one of:
 
 Text with no markers becomes one observed episodic record. A second fact with the same project, subject, and predicate and a different object stays beside the first and links `conflict_with`. It does not overwrite it. `POST .../knowledge/:id/confirm` with an admin key sets `user_confirmed` and marks the linked row superseded.
 
-Search is lexical: `plainto_tsquery('simple', $query)` plus organization, project, and optional layer filters. Each hit cites `sourceObjectId`, `eventId`, and `sha256`. This slice does not write or query embeddings.
+Search is lexical: `plainto_tsquery('simple', $query)` plus organization, project, and optional layer filters. Each hit cites `sourceObjectId`, `eventId`, and `sha256`. This slice does not write or query embeddings. The status page does not call search. The next dashboard screen should call the existing knowledge search route and keep the API key on the server.

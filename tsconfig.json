@@ -10,6 +10,7 @@
     { "path": "packages/sdk" },
     { "path": "apps/api" },
     { "path": "apps/worker" },
-    { "path": "apps/mcp" }
+    { "path": "apps/mcp" },
+    { "path": "apps/dashboard" }
   ]
 }

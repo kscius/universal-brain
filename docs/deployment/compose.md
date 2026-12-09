@@ -10,7 +10,7 @@ docker compose ps
 curl -fsS http://127.0.0.1:4000/health/ready
 ```
 
-M0 starts PostgreSQL, Redis, the API, and the worker. MCP and the dashboard are on the `deferred` profile and are not started by that command.
+`docker compose up` starts PostgreSQL, Redis, the API, the worker, and MCP. The dashboard is on the `deferred` profile and is not started by that command. Start the status page with `docker compose --profile deferred up --build -d dashboard`.
 
 ## Persistence
 
@@ -25,7 +25,8 @@ Do not run `docker compose down -v` unless you intend to delete persistent volum
 
 PostgreSQL and Redis are internal-only. Planned app ports bind to loopback:
 - REST API: 127.0.0.1:4000
-- Dashboard and MCP: not published in M0
+- MCP: 127.0.0.1:4001
+- Dashboard, only with the `deferred` profile: 127.0.0.1:4002
 
 Place a reverse proxy/TLS termination in front only when remote access is deliberately configured. Do not expose database or Redis ports publicly.
 

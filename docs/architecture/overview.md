@@ -32,9 +32,11 @@ Dashboard ---> REST API
 - `api`: REST API and application use cases.
 - `worker`: asynchronous ingestion, extraction, indexing, embeddings, and maintenance.
 - `mcp`: MCP protocol adapter.
-- `dashboard`: Next.js UI.
+- `dashboard`: status page. It calls the public API. It is not a Next.js app.
 
-`docker compose up --build` starts `postgres`, `redis`, `api`, `worker`, and `mcp`. The dashboard stays on the `deferred` profile: its image exits immediately, publishes no port, and exposes no UI. MCP is a JSON-RPC adapter for ingest, session list, and transcript.
+`docker compose up --build` starts `postgres`, `redis`, `api`, `worker`, and `mcp`. The dashboard stays on the `deferred` profile and is not started by that command. With `--profile deferred` it listens in the container on port 4002 and the host publish is loopback. MCP is a JSON-RPC adapter for ingest, session list, and transcript.
+
+The diagram above is the target shape. The running worker extracts with `rules/v1` and does not write embeddings. Outbox rows for ingest are pushed to the Redis list `ub:m1:outbox`. Nothing reads that list. BullMQ is not installed. PostgreSQL remains the recovery authority.
 
 ## Data planes
 

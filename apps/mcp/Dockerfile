@@ -14,6 +14,7 @@ COPY packages/backup-engine/package.json packages/backup-engine/
 COPY apps/api/package.json apps/api/
 COPY apps/worker/package.json apps/worker/
 COPY apps/mcp/package.json apps/mcp/
+COPY apps/dashboard/package.json apps/dashboard/
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 COPY packages/config packages/config
