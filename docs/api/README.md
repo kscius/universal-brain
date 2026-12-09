@@ -1,6 +1,6 @@
 # API contract principles
 
-**M5 operations:** `GET /api/v1/organizations/:organizationId/operations` is admin-only. It returns the active resource profile, configured CPU and memory caps, `workerBatch`, process `rssBytes` and `heapUsedBytes`, and `{ retention, setCount }` for backup directories. `measured` is false. It does not return filesystem paths, database URLs, or secrets.
+**M5 operations:** `GET /api/v1/organizations/:organizationId/operations` is admin-only. It returns the active resource profile, configured CPU and memory caps, `workerBatch`, process `rssBytes` and `heapUsedBytes`, and `{ retention, setCount }` for backup directories. `outbox.open` counts pending and claimed rows. `outbox.dead` counts rows with status `dead`. Both counts are for the whole instance, not the organization in the URL. `measured` is false. It does not return filesystem paths, database URLs, secrets, or outbox payloads.
 
 **M5 addition:** `POST /api/v1/organizations/:organizationId/exports` requires an admin key for that organization. The body is `{ exportId, tables, objectCount }`. It does not return dump bytes, database URLs, or key hashes. `POST /api/v1/organizations/:organizationId/keys/:keyId/rotate` returns the new secret once in `{ id, name, scopes, apiKey }`. `GET /api/v1/organizations/:organizationId/audit` is admin-only and returns `{ items, nextCursor }` with ids, actor key ids, actions, target ids, and timestamps — not secrets.
 

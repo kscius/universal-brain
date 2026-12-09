@@ -5,6 +5,7 @@ import {
 } from "@universal-brain/config";
 import {
   checkReadiness,
+  countDeadOutbox,
   countOpenOutbox,
   createCanonicalStore,
   createIndexerStore,
@@ -75,15 +76,17 @@ async function main(): Promise<void> {
         scanRoots: config.scanRoots,
         operations: async () => {
           const memory = process.memoryUsage();
-          const [backupSets, outboxOpen] = await Promise.all([
+          const [backupSets, outboxOpen, outboxDead] = await Promise.all([
             countBackupSets(config.backupPath),
             countOpenOutbox(pool),
+            countDeadOutbox(pool),
           ]);
           return {
             profile: config.resourceProfile,
             retention: config.backupRetention,
             backupSets,
             outboxOpen,
+            outboxDead,
             rssBytes: memory.rss,
             heapUsedBytes: memory.heapUsed,
           };

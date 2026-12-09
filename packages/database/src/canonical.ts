@@ -748,10 +748,22 @@ function page<T extends StampRow, R>(
 }
 
 export async function countOpenOutbox(pool: pg.Pool): Promise<number> {
+  return countOutbox(pool, ["pending", "claimed"]);
+}
+
+export async function countDeadOutbox(pool: pg.Pool): Promise<number> {
+  return countOutbox(pool, ["dead"]);
+}
+
+async function countOutbox(
+  pool: pg.Pool,
+  statuses: readonly string[],
+): Promise<number> {
   const result = await pool.query<{ count: string }>(
     `SELECT count(*)::text AS count
      FROM outbox_events
-     WHERE status IN ('pending', 'claimed')`,
+     WHERE status = ANY($1::text[])`,
+    [statuses],
   );
   const count = Number(result.rows[0]?.count ?? "0");
   return Number.isSafeInteger(count) ? count : 0;

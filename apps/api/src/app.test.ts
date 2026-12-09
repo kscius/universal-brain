@@ -155,6 +155,7 @@ describe("api routes", () => {
         retention: 7,
         backupSets: 2,
         outboxOpen: 3,
+        outboxDead: 1,
         rssBytes: 4096,
         heapUsedBytes: 2048,
       }),
@@ -180,7 +181,7 @@ describe("api routes", () => {
       workerBatch: 10,
       process: { rssBytes: 4096, heapUsedBytes: 2048 },
       backups: { retention: 7, setCount: 2 },
-      outbox: { open: 3 },
+      outbox: { open: 3, dead: 1 },
     });
     const otherOrg = await app.inject({
       method: "GET",

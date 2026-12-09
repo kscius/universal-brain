@@ -10,7 +10,7 @@
 
 The overlays change container caps and the profile name. They do not change published ports, volumes, or networks. Performance does not raise the worker batch above the standard value.
 
-These numbers are configured guardrails. They are not a measured capacity guarantee. An admin key can call `GET /api/v1/organizations/:organizationId/operations`. The response includes the caps, the API process `rssBytes` and `heapUsedBytes` (not container or database memory), backup retention, the count of `backup-*` directory names, and `outbox.open` (pending plus claimed rows). `measured` is false. The response does not include filesystem paths or secrets.
+These numbers are configured guardrails. They are not a measured capacity guarantee. An admin key can call `GET /api/v1/organizations/:organizationId/operations`. The response includes the caps, the API process `rssBytes` and `heapUsedBytes` (not container or database memory), backup retention, the count of `backup-*` directory names, `outbox.open` (pending plus claimed rows), and `outbox.dead` (rows with status `dead`). Both outbox counts are for the whole instance, not the organization in the URL. `measured` is false. The response does not include filesystem paths, secrets, or outbox payloads.
 
 A host unit test holds a 1 MiB buffer and fails if that process exceeds 512 MiB RSS or 256 MiB heap. That is a regression ceiling for the test process, not a production benchmark.
 

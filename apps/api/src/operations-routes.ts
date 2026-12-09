@@ -9,6 +9,7 @@ export interface OperationsRead {
   readonly retention: number;
   readonly backupSets: number;
   readonly outboxOpen: number;
+  readonly outboxDead: number;
   readonly rssBytes: number;
   readonly heapUsedBytes: number;
 }
@@ -39,7 +40,7 @@ export function registerOperationsRoutes(
         retention: sample.retention,
         setCount: sample.backupSets,
       },
-      outbox: { open: sample.outboxOpen },
+      outbox: { open: sample.outboxOpen, dead: sample.outboxDead },
     };
   });
 }
