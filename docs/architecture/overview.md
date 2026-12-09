@@ -36,7 +36,7 @@ Dashboard ---> REST API
 
 `docker compose up --build` starts `postgres`, `redis`, `api`, `worker`, and `mcp`. The dashboard stays on the `deferred` profile and is not started by that command. With `--profile deferred` it listens in the container on port 4002 and the host publish is loopback. MCP is a JSON-RPC adapter for ingest, session list, and transcript.
 
-The diagram above is the target shape. The running worker extracts with `rules/v1` and does not write embeddings. Outbox rows for ingest are pushed to the Redis list `ub:m1:outbox`. Nothing reads that list. BullMQ is not installed. PostgreSQL remains the recovery authority.
+The diagram above is the target shape. The running worker extracts with `rules/v1` and does not write embeddings. Outbox rows for ingest are pushed to the Redis list `ub:m1:outbox`. Nothing reads that list. BullMQ is not installed. PostgreSQL remains the recovery authority. Execution order is the "Next tasks" section of the README.
 
 ## Data planes
 

@@ -2,6 +2,10 @@
 
 This prompt was the M0 brief. M0 through the dashboard snapshot page are already in the tree. For the next change, read `README.md` section "Next tasks" and `docs/roadmap/README.md`. Those items wait on a consumer, a provider, or a verified interface. Do not treat the dashboard as an empty stub.
 
+## Archived brief
+
+Do not execute anything below this heading. MCP registers `ingest_event`, `list_project_sessions`, and `get_session_transcript`. The deferred dashboard serves status, search, and snapshots. The worker dispatches the outbox and extracts with `rules/v1`. It does not call an LLM.
+
 
 
 Actúa como **Principal Software Architect + Staff Engineer + Security-minded Platform Engineer** responsable de iniciar el repositorio Universal Brain.

@@ -17,7 +17,7 @@ curl -fsS http://127.0.0.1:4000/health/ready
 Named volumes:
 - `postgres_data`
 - `redis_data`
-- `object_data` (used by application services when implemented)
+- `object_data` (filesystem object store mounted by the API, worker, and MCP)
 
 Do not run `docker compose down -v` unless you intend to delete persistent volumes. For normal shutdown use `docker compose down`.
 

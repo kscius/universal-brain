@@ -36,6 +36,8 @@
 - Raw archive and project structure explorer.
 - Memory explorer, graph, timeline, search playground, processing center.
 
+Shipped from M4: registration, read-only scanning, manifests, hashes, snapshots, diffs, and Git linkage. Dashboard search is lexical. The explorer, memory explorer, graph, timeline, playground, and processing center are not the next build. Follow "Next, in this order" below.
+
 ## M5 — Reliability and production hardening
 - Backup/restore, retention, deletion, export.
 - RBAC, audit, key rotation/revocation.

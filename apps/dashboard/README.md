@@ -1,6 +1,6 @@
 # Dashboard
 
-The dashboard is a status page. It is not started by `docker compose up`.
+The dashboard serves status, search, and snapshots. It is not started by `docker compose up`.
 
 ```bash
 docker compose --profile deferred up --build -d dashboard
