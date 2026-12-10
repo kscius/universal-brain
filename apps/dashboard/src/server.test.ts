@@ -1,4 +1,5 @@
 import { once } from "node:events";
+import { request as httpRequest } from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { createDashboardServer } from "./server.js";
@@ -154,4 +155,84 @@ describe("createDashboardServer", () => {
       await once(server, "close");
     }
   });
+
+  it("accepts a same-origin form post when the browser sends Origin null", async () => {
+    const server = createDashboardServer({
+      origin: new URL("http://api:4000"),
+      requireLogin: true,
+      auth,
+      fetchImpl: () => Promise.reject(new Error("should_not_run")),
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address() as AddressInfo;
+    try {
+      const accepted = await postForm(address.port, {
+        origin: "null",
+        "sec-fetch-site": "same-origin",
+        body: "password=correct-horse-battery",
+      });
+      expect(accepted.status).toBe(303);
+      expect(accepted.setCookie).toContain("ub_session=");
+      const crossSite = await postForm(address.port, {
+        origin: "null",
+        "sec-fetch-site": "cross-site",
+        body: "password=correct-horse-battery",
+      });
+      expect(crossSite.status).toBe(403);
+      expect(crossSite.body).toBe("forbidden");
+      const forged = await postForm(address.port, {
+        origin: "https://evil.example",
+        "sec-fetch-site": "same-origin",
+        body: "password=correct-horse-battery",
+      });
+      expect(forged.status).toBe(403);
+      expect(forged.body).toBe("forbidden");
+    } finally {
+      server.close();
+      await once(server, "close");
+    }
+  });
 });
+
+function postForm(
+  port: number,
+  input: {
+    readonly origin: string;
+    readonly "sec-fetch-site": string;
+    readonly body: string;
+  },
+): Promise<{ status: number; body: string; setCookie: string }> {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest(
+      {
+        hostname: "127.0.0.1",
+        port,
+        path: "/login",
+        method: "POST",
+        headers: {
+          host: "127.0.0.1",
+          "content-type": "application/x-www-form-urlencoded",
+          origin: input.origin,
+          "sec-fetch-site": input["sec-fetch-site"],
+        },
+      },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on("data", (chunk: Buffer) => chunks.push(chunk));
+        response.on("end", () => {
+          const setCookie = response.headers["set-cookie"];
+          resolve({
+            status: response.statusCode ?? 0,
+            body: Buffer.concat(chunks).toString("utf8"),
+            setCookie: Array.isArray(setCookie)
+              ? setCookie.join("; ")
+              : (setCookie ?? ""),
+          });
+        });
+      },
+    );
+    req.on("error", reject);
+    req.end(input.body);
+  });
+}

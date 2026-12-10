@@ -72,7 +72,10 @@ export function sameOriginPost(request: IncomingMessage): boolean {
   const host = request.headers.host;
   if (!host) return false;
   const origin = request.headers.origin;
-  if (typeof origin === "string" && origin !== "") {
+  // A form POST from a page with Referrer-Policy: no-referrer sends the
+  // literal origin "null". Sec-Fetch-Site is set by the browser, so a
+  // cross-site post still fails closed.
+  if (typeof origin === "string" && origin !== "" && origin !== "null") {
     try {
       return new URL(origin).host === host;
     } catch {
