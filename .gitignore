@@ -1,6 +1,9 @@
 .env
 .env.*
 !.env.example
+.envrc
+operator.env
+
 node_modules/
 .pnpm-store/
 .next/
@@ -12,6 +15,25 @@ coverage/
 .idea/
 .vscode/
 *.log
+*.swp
+*~
+
 data/
 backups/
+/objects/
+/exports/
+/backup-*/
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+acme.json
+
+# Machine-local Compose merge. compose.edge.yaml stays tracked; the hostname stays in .env.
+compose.override.yml
+compose.override.yaml
+docker-compose.override.yml
+docker-compose.override.yaml
+
 .cursor/

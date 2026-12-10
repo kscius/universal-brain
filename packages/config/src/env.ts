@@ -16,6 +16,7 @@ const SECRET_FIELDS = [
   "OPENAI_API_KEY",
   "CURSOR_API_KEY",
   "BOOTSTRAP_TOKEN",
+  "BACKUP_ENCRYPTION_KEY",
 ] as const;
 
 const PLACEHOLDER_PASSWORD = "replace-with-a-long-random-password";
@@ -68,8 +69,22 @@ const envSchema = z.object({
   SCAN_ROOTS: z.string().default(""),
   BACKUP_PATH: z.string().min(1).default("/var/lib/universal-brain/backups"),
   BACKUP_RETENTION: z.coerce.number().int().min(1).max(100).default(7),
+  BACKUP_ENCRYPTION_KEY: z
+    .string()
+    .refine((value) => encryptionKeyBytes(value) !== null, {
+      error: "must be 32 bytes of standard base64",
+    })
+    .optional(),
   RESOURCE_PROFILE: z.enum(RESOURCE_PROFILE_NAMES).default("standard"),
 });
+
+function encryptionKeyBytes(value: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null;
+  const decoded = Buffer.from(value, "base64");
+  if (decoded.length !== 32 || decoded.toString("base64") !== value)
+    return null;
+  return decoded;
+}
 
 function splitScanRoots(value: string): readonly string[] {
   if (value.trim() === "") return [];
@@ -117,6 +132,7 @@ export interface AppConfig extends AppConfigPublic {
   readonly redisUrl: string;
   readonly llmCredentials: LlmCredentials;
   readonly bootstrapToken?: string;
+  readonly backupEncryptionKey: Uint8Array | null;
   readonly mcpPort: number;
   toJSON(): AppConfigPublic;
 }
@@ -163,6 +179,9 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     scanRoots: splitScanRoots(data.SCAN_ROOTS),
     backupPath: data.BACKUP_PATH,
     backupRetention: data.BACKUP_RETENTION,
+    backupEncryptionKey: data.BACKUP_ENCRYPTION_KEY
+      ? encryptionKeyBytes(data.BACKUP_ENCRYPTION_KEY)
+      : null,
     resourceProfile: data.RESOURCE_PROFILE,
     workerBatch: resourceProfile(data.RESOURCE_PROFILE).workerBatch,
     llmProviders,
@@ -204,6 +223,10 @@ export function secretMaterial(
     config.bootstrapToken,
     source.POSTGRES_PASSWORD,
     source.BOOTSTRAP_TOKEN,
+    source.BACKUP_ENCRYPTION_KEY,
+    config.backupEncryptionKey
+      ? Buffer.from(config.backupEncryptionKey).toString("base64")
+      : undefined,
   ];
   for (const urlValue of [config.databaseUrl, config.redisUrl]) {
     try {

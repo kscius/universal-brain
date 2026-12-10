@@ -1,6 +1,7 @@
 import { loadConfig } from "@universal-brain/config";
 import { createFilesystemObjectStore } from "@universal-brain/raw-storage";
 import { createBackup, createBackupPool, restoreBackup } from "./engine.js";
+import { BackupError } from "./paths.js";
 
 const command = process.argv[2];
 const backupId = process.argv[3];
@@ -17,6 +18,7 @@ async function main(): Promise<void> {
         objectRoot: config.objectStorePath,
         backupRoot: config.backupPath,
         retention: config.backupRetention,
+        encryptionKey: config.backupEncryptionKey,
       });
       process.stdout.write(`${result.backupId}\n`);
       return;
@@ -29,6 +31,7 @@ async function main(): Promise<void> {
         objectRoot: config.objectStorePath,
         backupRoot: config.backupPath,
         backupId,
+        encryptionKey: config.backupEncryptionKey,
       });
       process.stdout.write(`${backupId}\n`);
       return;
@@ -40,7 +43,11 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  const name = error instanceof Error ? error.name : "Error";
-  process.stderr.write(`${name}\n`);
+  if (error instanceof BackupError) {
+    process.stderr.write(`${error.name} ${error.code}\n`);
+  } else {
+    const name = error instanceof Error ? error.name : "Error";
+    process.stderr.write(`${name}\n`);
+  }
   process.exitCode = 1;
 });

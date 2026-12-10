@@ -55,6 +55,6 @@ Shipped from M4: registration, read-only scanning, manifests, hashes, snapshots,
 
 1. BullMQ only when a consumer needs delayed retries. The Redis list `ub:m1:outbox` has no reader yet.
 2. Embeddings and hybrid rank only after a provider is chosen. `measured` stays false.
-3. Backup encryption, MCP transcript audit, and live provider capture only with a verified interface.
+3. Live provider capture only with a verified interface. Backup encryption is the optional `BACKUP_ENCRYPTION_KEY`. MCP transcript reads and raw object reads are audited.
 
 Do not implement all integrations or advanced autonomous features before M1 persistence and recovery are proven.

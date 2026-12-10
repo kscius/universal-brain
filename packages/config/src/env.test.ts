@@ -108,6 +108,25 @@ describe("loadConfig", () => {
     }
   });
 
+  it("accepts a 32-byte backup key and rejects a short one without echoing it", () => {
+    const key = Buffer.alloc(32, 9).toString("base64");
+    const loaded = loadConfig(baseEnv({ BACKUP_ENCRYPTION_KEY: key }));
+    expect(
+      Buffer.from(loaded.backupEncryptionKey ?? []).toString("base64"),
+    ).toBe(key);
+    expect(JSON.stringify(loaded)).not.toContain(key);
+    const shortKey = Buffer.alloc(16, 3).toString("base64");
+    expect(() =>
+      loadConfig(baseEnv({ BACKUP_ENCRYPTION_KEY: shortKey })),
+    ).toThrow(/BACKUP_ENCRYPTION_KEY/);
+    try {
+      loadConfig(baseEnv({ BACKUP_ENCRYPTION_KEY: shortKey }));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      expect(message).not.toContain(shortKey);
+    }
+  });
+
   it("rejects the example database password without printing it", () => {
     expect(() =>
       loadConfig(

@@ -1,6 +1,8 @@
 import { createDashboardServer } from "./server.js";
 import { parseApiOrigin } from "./origin.js";
 import { readApiKey } from "./search.js";
+import type { DashboardAuth } from "./gate.js";
+import type { KeyAdmin } from "./keys.js";
 
 function portFrom(raw: string | undefined): number {
   const value = Number(raw ?? "4002");
@@ -26,7 +28,31 @@ const host = hostFrom(process.env.DASHBOARD_HOST);
 const server = createDashboardServer({
   origin,
   apiKey: readApiKey(process.env.DASHBOARD_API_KEY),
+  requireLogin: process.env.DASHBOARD_REQUIRE_LOGIN === "true",
+  auth: readAuth(),
+  keyAdmin: readKeyAdmin(),
 });
+
+function readAuth(): DashboardAuth | null {
+  const password = optional("DASHBOARD_ADMIN_PASSWORD");
+  const sessionSecret = optional("DASHBOARD_SESSION_SECRET");
+  if (!password || !sessionSecret) return null;
+  if (password.length < 12 || sessionSecret.length < 20) return null;
+  if (/\s/.test(password) || /\s/.test(sessionSecret)) return null;
+  return { password, sessionSecret };
+}
+
+function readKeyAdmin(): KeyAdmin | null {
+  const apiKey = readApiKey(process.env.DASHBOARD_ADMIN_API_KEY);
+  const organizationId = optional("DASHBOARD_ORGANIZATION_ID");
+  if (!apiKey || !organizationId) return null;
+  return { apiKey, organizationId };
+}
+
+function optional(name: string): string | null {
+  const value = process.env[name]?.trim() ?? "";
+  return value === "" ? null : value;
+}
 
 server.listen(port, host, () => {
   process.stdout.write(

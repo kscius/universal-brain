@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { ReadinessReport } from "@universal-brain/database";
 import {
@@ -123,6 +124,14 @@ async function callTool(
       sessionId: parseUuid(stringArg(args, "sessionId")),
     });
     if (!found) throw new DomainError("scope_not_found");
+    const sessionId = parseUuid(stringArg(args, "sessionId"));
+    await deps.store.appendAudit({
+      id: randomUUID(),
+      organizationId: principal.organizationId,
+      actorKeyId: principal.keyId,
+      action: "transcript.read",
+      targetId: sessionId,
+    });
     return JSON.stringify(found);
   }
   if (!scopesAllow(principal.scopes, "ingest"))

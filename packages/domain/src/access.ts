@@ -12,6 +12,7 @@ export const AUDIT_ACTIONS = [
   "organization.bootstrapped",
   "organization.exported",
   "transcript.read",
+  "source.read",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

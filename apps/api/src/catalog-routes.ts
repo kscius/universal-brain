@@ -327,6 +327,15 @@ export function registerM1Routes(
         request.params.sourceObjectId,
       );
       if (!found) return reply.code(404).send({ error: "scope_not_found" });
+      const principal = request.principal;
+      if (!principal) return reply.code(401).send({ error: "unauthorized" });
+      await ingestion.store.appendAudit({
+        id: randomUUID(),
+        organizationId: principal.organizationId,
+        actorKeyId: principal.keyId,
+        action: "source.read",
+        targetId: found.id,
+      });
       const bytes = await ingestion.objects.read(found.sha256);
       return reply
         .header("content-type", found.mediaType)

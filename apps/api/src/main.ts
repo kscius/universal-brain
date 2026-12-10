@@ -71,6 +71,7 @@ async function main(): Promise<void> {
               objectRoot: config.objectStorePath,
               backupRoot: config.backupPath,
               organizationId,
+              encryptionKey: config.backupEncryptionKey,
             }),
         },
         scanRoots: config.scanRoots,

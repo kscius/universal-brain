@@ -16,6 +16,7 @@ import {
   resolveBackupChild,
   resolveExportChild,
 } from "./paths.js";
+import { createSealer, openSealed, sealBytes } from "./seal.js";
 
 const DATA_TABLES = [
   "organizations",
@@ -109,18 +110,25 @@ export async function createBackup(input: {
   readonly objectRoot: string;
   readonly backupRoot: string;
   readonly retention: number;
+  readonly encryptionKey?: Uint8Array | null;
 }): Promise<{ backupId: string; objectCount: number }> {
   assertSeparateRoots(input.objectRoot, input.backupRoot);
   const backupId = backupStamp(new Date());
   const directory = resolveBackupChild(input.backupRoot, backupId);
+  const encryptionKey = input.encryptionKey ?? null;
   await writeSnapshot({
     ...input,
     directory,
     kind: "backup",
     organizationId: null,
+    encryptionKey,
   });
   await pruneBackupSets(input.backupRoot, input.retention);
-  const manifest = await readManifest(directory);
+  const manifest = await readManifest(
+    directory,
+    encryptionKey !== null,
+    encryptionKey,
+  );
   return { backupId, objectCount: manifest.objectCount };
 }
 
@@ -130,18 +138,25 @@ export async function exportOrganization(input: {
   readonly objectRoot: string;
   readonly backupRoot: string;
   readonly organizationId: string;
+  readonly encryptionKey?: Uint8Array | null;
 }): Promise<{ exportId: string; tables: number; objectCount: number }> {
   assertSeparateRoots(input.objectRoot, input.backupRoot);
   const organizationId = parseUuid(input.organizationId);
   const exportId = randomUUID();
   const directory = resolveExportChild(input.backupRoot, exportId);
+  const encryptionKey = input.encryptionKey ?? null;
   await writeSnapshot({
     ...input,
     directory,
     kind: "export",
     organizationId,
+    encryptionKey,
   });
-  const manifest = await readManifest(directory);
+  const manifest = await readManifest(
+    directory,
+    encryptionKey !== null,
+    encryptionKey,
+  );
   return {
     exportId,
     tables: Object.keys(EXPORT_FILTERS).length,
@@ -155,12 +170,30 @@ export async function restoreBackup(input: {
   readonly objectRoot: string;
   readonly backupRoot: string;
   readonly backupId: string;
+  readonly encryptionKey?: Uint8Array | null;
 }): Promise<void> {
   assertSeparateRoots(input.objectRoot, input.backupRoot);
   const directory = resolveBackupChild(input.backupRoot, input.backupId);
-  const manifest = await readManifest(directory);
+  const encryptionKey = input.encryptionKey ?? null;
+  const sealed = await backupSealed(directory);
+  if (sealed && encryptionKey === null) {
+    throw new BackupError("backup_key_required");
+  }
+  const manifest = await readManifest(directory, sealed, encryptionKey);
   if (manifest.kind !== "backup") throw new BackupError("backup_kind_rejected");
-  const verified = await verifyObjects(directory, manifest);
+  const verified = await verifyObjects(
+    directory,
+    manifest,
+    sealed,
+    encryptionKey,
+  );
+  for (const table of DATA_TABLES) {
+    await readPayload(
+      path.join(directory, "tables", `${table}.jsonl`),
+      sealed,
+      encryptionKey,
+    );
+  }
   const client = await input.pool.connect();
   try {
     await client.query("SET statement_timeout = '120s'");
@@ -176,7 +209,14 @@ export async function restoreBackup(input: {
       for (const table of DATA_TABLES) {
         const tableColumns = columns.get(table);
         if (!tableColumns) throw new BackupError("backup_schema_unexpected");
-        await insertTable(client, directory, table, tableColumns);
+        await insertTable(
+          client,
+          directory,
+          table,
+          tableColumns,
+          sealed,
+          encryptionKey,
+        );
       }
       await client.query("COMMIT");
     } catch (error) {
@@ -197,8 +237,15 @@ async function writeSnapshot(input: {
   readonly directory: string;
   readonly kind: "backup" | "export";
   readonly organizationId: string | null;
+  readonly encryptionKey: Uint8Array | null;
 }): Promise<void> {
   await mkdir(input.directory, { recursive: true, mode: 0o700 });
+  if (input.encryptionKey) {
+    await writePrivate(
+      path.join(input.directory, "encryption.json"),
+      `${JSON.stringify({ v: 1, alg: "aes-256-gcm" })}\n`,
+    );
+  }
   const client = await input.pool.connect();
   try {
     await client.query("SET statement_timeout = '120s'");
@@ -233,6 +280,7 @@ async function writeSnapshot(input: {
           table,
           tableColumns,
           input.kind,
+          input.encryptionKey,
         );
       }
       const objects = await copyReferencedObjects(
@@ -240,16 +288,20 @@ async function writeSnapshot(input: {
         input.objects,
         input.directory,
         input.kind,
+        input.encryptionKey,
       );
+      const manifestBody = `${JSON.stringify({
+        kind: input.kind,
+        schemaVersion,
+        objectCount: objects.length,
+        objects,
+        createdAt: new Date().toISOString(),
+      } satisfies Manifest)}\n`;
       await writePrivate(
         path.join(input.directory, "manifest.json"),
-        `${JSON.stringify({
-          kind: input.kind,
-          schemaVersion,
-          objectCount: objects.length,
-          objects,
-          createdAt: new Date().toISOString(),
-        } satisfies Manifest)}\n`,
+        input.encryptionKey
+          ? sealBytes(input.encryptionKey, Buffer.from(manifestBody))
+          : manifestBody,
       );
       await client.query("COMMIT");
     } catch (error) {
@@ -270,6 +322,7 @@ async function streamTable(
   table: string,
   columns: readonly Column[],
   kind: "backup" | "export",
+  encryptionKey: Uint8Array | null,
 ): Promise<void> {
   const names = columns.map((column) => quoteIdent(column.name)).join(", ");
   const filter = kind === "export" ? EXPORT_FILTERS[table] : undefined;
@@ -285,16 +338,20 @@ async function streamTable(
     0o600,
   );
   await handle.chmod(0o600);
+  const sealer = encryptionKey ? createSealer(encryptionKey) : null;
   try {
+    if (sealer) await handle.write(sealer.header);
     for (;;) {
       const batch = await client.query<{ line: string }>(
         "FETCH 200 FROM dump_rows",
       );
       if (batch.rows.length === 0) break;
       for (const row of batch.rows) {
-        await handle.write(`${row.line}\n`);
+        const line = Buffer.from(`${row.line}\n`);
+        await handle.write(sealer ? sealer.push(line) : line);
       }
     }
+    if (sealer) await handle.write(sealer.finish());
   } finally {
     await handle.close();
     await client.query("CLOSE dump_rows");
@@ -306,6 +363,7 @@ async function copyReferencedObjects(
   objects: ObjectStore,
   directory: string,
   kind: "backup" | "export",
+  encryptionKey: Uint8Array | null,
 ): Promise<readonly { sha256: string; size: number }[]> {
   const where =
     kind === "export" ? ` WHERE ${EXPORT_FILTERS.source_objects}` : "";
@@ -329,7 +387,10 @@ async function copyReferencedObjects(
         if (size !== Number(row.size_bytes)) {
           throw new BackupError("backup_checksum_mismatch");
         }
-        await writePrivate(objectFile(directory, row.sha256), bytes);
+        await writePrivate(
+          objectFile(directory, row.sha256),
+          encryptionKey ? sealBytes(encryptionKey, bytes) : bytes,
+        );
         listed.push({ sha256: row.sha256, size });
       }
     }
@@ -342,13 +403,19 @@ async function copyReferencedObjects(
 async function verifyObjects(
   directory: string,
   manifest: Manifest,
+  sealed: boolean,
+  encryptionKey: Uint8Array | null,
 ): Promise<readonly { sha256: string; bytes: Uint8Array }[]> {
   if (manifest.objectCount !== manifest.objects.length) {
     throw new BackupError("backup_checksum_mismatch");
   }
   const verified = [];
   for (const item of manifest.objects) {
-    const bytes = await readFile(objectFile(directory, item.sha256));
+    const bytes = await readPayload(
+      objectFile(directory, item.sha256),
+      sealed,
+      encryptionKey,
+    );
     if (sha256Hex(bytes) !== item.sha256 || bytes.byteLength !== item.size) {
       throw new BackupError("backup_checksum_mismatch");
     }
@@ -362,11 +429,16 @@ async function insertTable(
   directory: string,
   table: string,
   columns: readonly Column[],
+  sealed: boolean,
+  encryptionKey: Uint8Array | null,
 ): Promise<void> {
-  const text = await readFile(
-    path.join(directory, "tables", `${table}.jsonl`),
-    "utf8",
-  );
+  const text = (
+    await readPayload(
+      path.join(directory, "tables", `${table}.jsonl`),
+      sealed,
+      encryptionKey,
+    )
+  ).toString("utf8");
   const insertColumns =
     table === "knowledge_records"
       ? columns.filter((column) => !SELF_FK.has(column.name))
@@ -464,9 +536,55 @@ function objectFile(directory: string, sha256: string): string {
   return target;
 }
 
-async function readManifest(directory: string): Promise<Manifest> {
+async function backupSealed(directory: string): Promise<boolean> {
+  let text: string;
+  try {
+    text = await readFile(path.join(directory, "encryption.json"), "utf8");
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return false;
+    throw error;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new BackupError("backup_manifest_rejected");
+  }
+  if (typeof parsed !== "object" || parsed === null) {
+    throw new BackupError("backup_manifest_rejected");
+  }
+  const record = parsed as Record<string, unknown>;
+  if (record.v !== 1 || record.alg !== "aes-256-gcm") {
+    throw new BackupError("backup_manifest_rejected");
+  }
+  return true;
+}
+
+async function readPayload(
+  file: string,
+  sealed: boolean,
+  encryptionKey: Uint8Array | null,
+): Promise<Buffer> {
+  const stored = await readFile(file);
+  if (!sealed) return stored;
+  if (!encryptionKey) throw new BackupError("backup_key_required");
+  return openSealed(encryptionKey, stored);
+}
+
+async function readManifest(
+  directory: string,
+  sealed: boolean,
+  encryptionKey: Uint8Array | null,
+): Promise<Manifest> {
   const parsed: unknown = JSON.parse(
-    await readFile(path.join(directory, "manifest.json"), "utf8"),
+    (
+      await readPayload(
+        path.join(directory, "manifest.json"),
+        sealed,
+        encryptionKey,
+      )
+    ).toString("utf8"),
   );
   if (!isManifest(parsed)) throw new BackupError("backup_manifest_rejected");
   return parsed;

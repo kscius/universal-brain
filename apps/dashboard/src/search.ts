@@ -1,4 +1,5 @@
 import { escapeHtml } from "./page.js";
+import { appDocument } from "./shell.js";
 import { readCapped, TIMEOUT_MS } from "./load.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -157,56 +158,73 @@ export async function loadSearch(
   }
 }
 
-function field(name: string, label: string): string {
-  return `<label>${escapeHtml(label)} <input name="${escapeHtml(name)}"></label>`;
+export interface SearchFields {
+  readonly organizationId: string;
+  readonly workspaceId: string;
+  readonly projectId: string;
+  readonly q: string;
 }
 
-export function renderSearch(model: SearchModel): string {
-  const form = `<form method="get" action="/search">
-${field("organizationId", "Organization")}
-${field("workspaceId", "Workspace")}
-${field("projectId", "Project")}
-${field("q", "Query")}
+function clip(value: string, max: number): string {
+  return value.slice(0, max);
+}
+
+function field(name: string, label: string, value: string): string {
+  const spell = name === "q" ? "" : ` spellcheck="false"`;
+  const placeholder = name === "q" ? ` placeholder="phrase or statement…"` : "";
+  return `<label>${escapeHtml(label)} <input name="${escapeHtml(name)}" value="${escapeHtml(value)}" autocomplete="off"${spell}${placeholder}></label>`;
+}
+
+export function renderSearch(
+  model: SearchModel,
+  fields?: SearchFields,
+): string {
+  const values = {
+    organizationId: clip(fields?.organizationId ?? "", 80),
+    workspaceId: clip(fields?.workspaceId ?? "", 80),
+    projectId: clip(fields?.projectId ?? "", 80),
+    q: clip(fields?.q ?? "", 200),
+  };
+  const form = `<form class="query" method="get" action="/search">
+<div class="fields">
+${field("organizationId", "Organization", values.organizationId)}
+${field("workspaceId", "Workspace", values.workspaceId)}
+${field("projectId", "Project", values.projectId)}
+${field("q", "Query", values.q)}
+</div>
 <button type="submit">Search</button>
 </form>`;
   const body =
     model.kind === "unconfigured"
-      ? "<p>Search is not configured.</p>"
+      ? `<p class="notice">Search is not configured.</p>`
       : model.kind === "invalid"
-        ? `<p>The project address or query is not valid.</p>\n${form}`
+        ? `<p class="alert" role="alert">The project address or query is not valid.</p>\n${form}`
         : model.kind === "denied"
-          ? `<p>The key cannot read that project.</p>\n${form}`
+          ? `<p class="alert" role="alert">The key cannot read that project.</p>\n${form}`
           : model.kind === "missing"
-            ? `<p>That project was not found.</p>\n${form}`
+            ? `<p class="notice">That project was not found.</p>\n${form}`
             : model.kind === "unreadable"
-              ? `<p>Search could not be read.</p>\n${form}`
+              ? `<p class="notice">Search could not be read.</p>\n${form}`
               : model.kind === "form"
                 ? form
                 : `${form}
 ${
   model.items.length === 0
-    ? "<p>No matching records.</p>"
-    : `<ul>
+    ? `<p class="empty">No matching records.</p>`
+    : `<ul class="hits">
 ${model.items
   .map(
     (hit) =>
-      `<li>${escapeHtml(hit.statement)} (${escapeHtml(hit.layer)}, ${escapeHtml(hit.epistemicStatus)}) <code>${escapeHtml(hit.sha256)}</code></li>`,
+      `<li><p>${escapeHtml(hit.statement)}</p><p class="meta">${escapeHtml(hit.layer)} · ${escapeHtml(hit.epistemicStatus)}</p><code translate="no">${escapeHtml(hit.sha256)}</code></li>`,
   )
   .join("\n")}
 </ul>`
 }
 ${model.more ? "<p>More results exist.</p>" : ""}`;
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Universal Brain search</title>
-</head>
-<body>
-<h1>Search</h1>
-<p><a href="/">Status</a> <a href="/snapshots">Snapshots</a></p>
-${body}
-</body>
-</html>
-`;
+  return appDocument({
+    title: "Search · Universal Brain",
+    active: "search",
+    main: `<header class="pagehead"><p class="kicker">Records</p><h1>Search</h1></header>
+${body}`,
+  });
 }

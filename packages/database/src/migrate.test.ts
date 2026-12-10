@@ -1,7 +1,9 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { AUDIT_ACTIONS } from "@universal-brain/domain";
 import { listMigrationFiles, migrationChecksum } from "./migrate.js";
 
 const directories: string[] = [];
@@ -13,6 +15,18 @@ afterEach(async () => {
 });
 
 describe("migration files", () => {
+  it("keeps the audit action check aligned with AUDIT_ACTIONS", async () => {
+    const sql = await readFile(
+      path.resolve(
+        path.dirname(fileURLToPath(import.meta.url)),
+        "../../../infrastructure/postgres/migrations/007_audit_source_read.sql",
+      ),
+      "utf8",
+    );
+    const listed = [...sql.matchAll(/'([a-z.]+)'/g)].map((match) => match[1]);
+    expect(listed).toEqual([...AUDIT_ACTIONS]);
+  });
+
   it("orders zero-padded filenames and hashes the SQL bytes", async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), "ub-migrations-"));
     directories.push(dir);

@@ -222,6 +222,97 @@ if (!hasDependencies) {
       await rm(roots.objectRoot, { recursive: true, force: true });
       await rm(roots.backupRoot, { recursive: true, force: true });
     });
+
+    it("restores a sealed backup and keeps the database when the key is wrong", async () => {
+      const roots = await freshRoots();
+      const objects = createFilesystemObjectStore(roots.objectRoot);
+      await migrate(pool, migrationsDir);
+      const fixture = await insertFixture(pool, objects);
+      const key = new Uint8Array(32).fill(4);
+      try {
+        const backup = await createBackup({
+          pool: backupPool,
+          objects,
+          objectRoot: roots.objectRoot,
+          backupRoot: roots.backupRoot,
+          retention: 7,
+          encryptionKey: key,
+        });
+        const marker = JSON.parse(
+          await readFile(
+            path.join(roots.backupRoot, backup.backupId, "encryption.json"),
+            "utf8",
+          ),
+        ) as { v: number; alg: string };
+        expect(marker).toEqual({ v: 1, alg: "aes-256-gcm" });
+        const sealedManifest = await readFile(
+          path.join(roots.backupRoot, backup.backupId, "manifest.json"),
+        );
+        expect(sealedManifest.subarray(0, 4).toString("utf8")).toBe("ubk1");
+        expect(sealedManifest.toString("utf8")).not.toContain(fixture.keyHash);
+
+        await expect(
+          restoreBackup({
+            pool: backupPool,
+            objects,
+            objectRoot: roots.objectRoot,
+            backupRoot: roots.backupRoot,
+            backupId: backup.backupId,
+            encryptionKey: new Uint8Array(32).fill(5),
+          }),
+        ).rejects.toThrow("backup_key_rejected");
+        const kept = await pool.query(
+          "SELECT id FROM organizations WHERE id = $1",
+          [fixture.orgA],
+        );
+        expect(kept.rowCount).toBe(1);
+
+        await pool.query("DELETE FROM organizations WHERE id = $1", [
+          fixture.orgA,
+        ]);
+        await restoreBackup({
+          pool: backupPool,
+          objects,
+          objectRoot: roots.objectRoot,
+          backupRoot: roots.backupRoot,
+          backupId: backup.backupId,
+          encryptionKey: key,
+        });
+        const restored = await pool.query(
+          "SELECT id FROM organizations WHERE id = $1",
+          [fixture.orgA],
+        );
+        expect(restored.rowCount).toBe(1);
+
+        const plain = await createBackup({
+          pool: backupPool,
+          objects,
+          objectRoot: roots.objectRoot,
+          backupRoot: roots.backupRoot,
+          retention: 7,
+        });
+        await restoreBackup({
+          pool: backupPool,
+          objects,
+          objectRoot: roots.objectRoot,
+          backupRoot: roots.backupRoot,
+          backupId: plain.backupId,
+          encryptionKey: key,
+        });
+        const plainRestored = await pool.query(
+          "SELECT id FROM organizations WHERE id = $1",
+          [fixture.orgA],
+        );
+        expect(plainRestored.rowCount).toBe(1);
+      } finally {
+        await pool.query(
+          "DELETE FROM organizations WHERE id = ANY($1::uuid[])",
+          [[fixture.orgA, fixture.orgB]],
+        );
+        await rm(roots.objectRoot, { recursive: true, force: true });
+        await rm(roots.backupRoot, { recursive: true, force: true });
+      }
+    });
   });
 }
 

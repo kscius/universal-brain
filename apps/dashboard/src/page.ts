@@ -1,11 +1,6 @@
-export function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
+import { appDocument, escapeHtml } from "./shell.js";
+
+export { escapeHtml };
 
 export type Check = "ok" | "fail";
 
@@ -57,72 +52,79 @@ function yesNo(value: boolean): string {
   return value ? "yes" : "no";
 }
 
-function row(label: string, value: string): string {
-  return `<tr><th>${text(label)}</th><td>${text(value)}</td></tr>`;
+function meter(label: string, value: Check): string {
+  return `<div class="tile" data-check="${value}"><dt>${text(label)}</dt><dd>${text(value)}</dd></div>`;
+}
+
+function spec(label: string, value: string): string {
+  return `<div><dt>${text(label)}</dt><dd>${text(value)}</dd></div>`;
 }
 
 function document(body: string): string {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Universal Brain</title>
-</head>
-<body>
-<h1>Universal Brain</h1>
-<p><a href="/search">Search</a> <a href="/snapshots">Snapshots</a></p>
-${body}
-</body>
-</html>
-`;
+  return appDocument({
+    title: "Universal Brain",
+    active: "status",
+    main: `<header class="pagehead"><p class="kicker">Console</p><h1>Status</h1></header>
+${body}`,
+  });
 }
 
 export function renderPage(model: PageModel): string {
   if (model.kind === "unreachable") {
     return document(
-      "<p>The API could not be read. This page does not report the service as ready.</p>",
+      `<p class="notice">The API could not be read. This page does not report the service as ready.</p>`,
     );
   }
+  const live = model.live
+    ? `<p class="pulse" data-live="yes">The API liveness check returned live.</p>`
+    : `<p class="pulse" data-live="no">The API liveness check did not return live.</p>`;
   const ready =
     model.ready === null
-      ? "<p>Readiness could not be read.</p>"
-      : `<p>${model.ready.status === "ready" ? "The API process reports ready." : "The API process reports not ready."}</p>
-<table>
-${row("postgres", model.ready.postgres)}
-${row("pgvector", model.ready.pgvector)}
-${row("redis", model.ready.redis)}
-</table>`;
+      ? `<p class="notice">Readiness could not be read.</p>`
+      : `<section class="block" aria-labelledby="readiness">
+<h2 id="readiness">Readiness</h2>
+<p>${model.ready.status === "ready" ? "The API process reports ready." : "The API process reports not ready."}</p>
+<dl class="tiles">
+${meter("postgres", model.ready.postgres)}
+${meter("pgvector", model.ready.pgvector)}
+${meter("redis", model.ready.redis)}
+</dl>
+</section>`;
   const service =
     model.service === null
-      ? "<p>Service identity could not be read.</p>"
-      : `<table>
-${row("name", model.service.name)}
-${row("version", model.service.version)}
-${row("milestone", model.service.milestone)}
-</table>
-<h2>Provider keys</h2>
-<ul>
+      ? `<p class="notice">Service identity could not be read.</p>`
+      : `<section class="block" aria-labelledby="service">
+<h2 id="service">Service</h2>
+<dl class="identity">
+<div><dt>name</dt><dd>${text(model.service.name)}</dd></div>
+<div><dt>version</dt><dd>${text(model.service.version)}</dd></div>
+<div><dt>milestone</dt><dd>${text(model.service.milestone)}</dd></div>
+</dl>
+</section>
+<section class="block" aria-labelledby="providers">
+<h2 id="providers">Provider Keys</h2>
+<ul class="flags">
 ${model.service.providers
   .map(
     (provider) =>
-      `<li>${text(provider.product)} (${text(provider.id)}): ${yesNo(provider.configured)}</li>`,
+      `<li data-on="${provider.configured ? "yes" : "no"}"><span>${text(provider.product)}</span><code>${text(provider.id)}</code><b>${yesNo(provider.configured)}</b></li>`,
   )
   .join("\n")}
-</ul>`;
+</ul>
+</section>`;
   const capabilities =
     model.capabilities === null
-      ? "<p>Provider capabilities could not be read.</p>"
-      : `<h2>Capture</h2>
-<ul>
+      ? `<p class="notice">Provider capabilities could not be read.</p>`
+      : `<section class="block" aria-labelledby="capture">
+<h2 id="capture">Capture</h2>
+<ul class="log">
 ${model.capabilities
   .map(
     (row) =>
-      `<li>${text(row.id)}: supported ${yesNo(row.supported)}; live ${text(row.liveEventStream)}; history ${yesNo(row.historicalImport)}; attachments ${yesNo(row.attachments)}; files ${yesNo(row.fileChanges)}. ${text(row.gap)}</li>`,
+      `<li class="cap"><p class="cap-name">${text(row.id)}</p><dl class="spec">${spec("supported", yesNo(row.supported))}${spec("live", row.liveEventStream)}${spec("history", yesNo(row.historicalImport))}${spec("attachments", yesNo(row.attachments))}${spec("files", yesNo(row.fileChanges))}</dl><p class="meta">${text(row.gap)}</p></li>`,
   )
   .join("\n")}
-</ul>`;
-  const live = model.live
-    ? "<p>The API liveness check returned live.</p>"
-    : "<p>The API liveness check did not return live.</p>";
+</ul>
+</section>`;
   return document(`${live}\n${ready}\n${service}\n${capabilities}`);
 }

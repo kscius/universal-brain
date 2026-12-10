@@ -9,10 +9,7 @@ Unregistered names. Not a build queue:
 - `recall_project_context`
 - `get_memory`
 - `get_decision`
-- `list_project_sessions`
-- `get_session_transcript`
 - `record_memory`
-- `ingest_event`
 - `get_project_structure`
 - `get_related_entities`
 

@@ -23,12 +23,12 @@ Do not run `docker compose down -v` unless you intend to delete persistent volum
 
 ## Ports
 
-PostgreSQL and Redis are internal-only. Planned app ports bind to loopback:
+PostgreSQL and Redis are internal-only. Published app ports use loopback unless `PUBLISH_BIND` is set in the untracked env file:
 - REST API: 127.0.0.1:4000
 - MCP: 127.0.0.1:4001
 - Dashboard, only with the `deferred` profile: 127.0.0.1:4002
 
-Place a reverse proxy/TLS termination in front only when remote access is deliberately configured. Do not expose database or Redis ports publicly.
+`compose.edge.yaml` is opt-in. It attaches only the dashboard to the external proxy network and sets a Traefik route from `EDGE_HTTP_HOST`. That hostname stays in the untracked env file. Do not expose database or Redis ports publicly.
 
 ## Resource limits
 

@@ -65,7 +65,7 @@ curl -fsS http://127.0.0.1:4000/health/ready
 curl -fsS http://127.0.0.1:4000/api/v1
 ```
 
-PostgreSQL and Redis are on the internal network and are not published. The API binds to `127.0.0.1:4000` by default. Stop the stack without deleting data:
+PostgreSQL and Redis are on the internal network and are not published. The API publishes on `127.0.0.1:4000` unless `PUBLISH_BIND` is set in the untracked env file. Stop the stack without deleting data:
 
 ```bash
 docker compose down
@@ -120,7 +120,7 @@ Do these in order. Do not start a later item because an earlier one is unfinishe
 
 1. Leave BullMQ until a consumer needs delayed retries. Today non-scan outbox rows are pushed to the Redis list `ub:m1:outbox`, and nothing reads that list. Extraction claims rows in PostgreSQL. PostgreSQL stays the recovery authority.
 2. Embeddings and hybrid rank wait for a chosen provider. Keep them out of the API process. Leave `measured` false.
-3. Backup encryption, MCP transcript audit, and live provider capture wait until each interface is verified.
+3. Live provider capture waits until each interface is verified. Backup encryption is opt-in via `BACKUP_ENCRYPTION_KEY`. MCP transcript reads and raw object reads are audited.
 
 Search is `GET /search`. Snapshots are `GET /snapshots`, including one diff when `snapshotId` is set. Both use `DASHBOARD_API_KEY` on the server. Leave that variable unset and each page says it is not configured. The HTML does not contain the key. There is still no graph and no timeline.
 
@@ -128,7 +128,7 @@ Search is `GET /search`. Snapshots are `GET /snapshots`, including one diff when
 
 - No LLM calls and no embedding writes. `rules/v1` reads `text/plain` and `application/json` only
 - Project scans read `SCAN_ROOTS` only. A home directory, a parent of it, and any symlink are not scanned. Secret filenames are counted and not stored. The dashboard is off unless you start the `deferred` profile. It does not draw a graph or a timeline. A diff larger than 2 MiB is not shown.
-- Backups have no encryption and no measured recovery-point or recovery-time objective. `POST /api/v1/organizations/:organizationId/exports` returns an id and counts, not dump bytes. Full backup and restore stay on `node packages/backup-engine/dist/cli.js` after `pnpm build`
+- Backups are plaintext unless `BACKUP_ENCRYPTION_KEY` is set. There is no measured recovery-point or recovery-time objective. `POST /api/v1/organizations/:organizationId/exports` returns an id and counts, not dump bytes. Full backup and restore stay on `node packages/backup-engine/dist/cli.js` after `pnpm build`
 - MCP tools remain `ingest_event`, `list_project_sessions`, and `get_session_transcript`
 - API keys are hashed. The plaintext is returned once by bootstrap or key creation
 - No claim of complete capture from Claude Code, Cursor, Codex, or Hermes. Those providers are listed as unsupported

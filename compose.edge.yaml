@@ -1,0 +1,24 @@
+# Opt-in route for the dashboard only.
+# docker compose -f compose.yaml -f compose.edge.yaml --profile deferred up -d
+# EDGE_HTTP_HOST is read from the untracked env file. This file has no hostname.
+
+services:
+  dashboard:
+    environment:
+      API_ORIGIN: http://ub-api:4000
+      DASHBOARD_REQUIRE_LOGIN: "true"
+    networks:
+      - internal
+      - edge
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${EDGE_PROXY_NETWORK:-proxy}
+      - traefik.http.routers.ub-dashboard.rule=Host(`${EDGE_HTTP_HOST:?Set EDGE_HTTP_HOST in the untracked env file}`)
+      - traefik.http.routers.ub-dashboard.entrypoints=web
+      - traefik.http.services.ub-dashboard.loadbalancer.server.port=4002
+
+networks:
+  proxy:
+    external: true
+    name: ${EDGE_PROXY_NETWORK:-proxy}

@@ -179,3 +179,98 @@ describe("m2 route guard", () => {
     await server.close();
   });
 });
+
+describe("source object content", () => {
+  const sourceId = "55555555-5555-4555-8555-555555555555";
+  const workspaceId = "22222222-2222-4222-8222-222222222222";
+  const projectId = "33333333-3333-4333-8333-333333333333";
+  const contentUrl = `/api/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects/${projectId}/source-objects/${sourceId}/content`;
+
+  function contentApp(options: {
+    readonly audit: () => Promise<void>;
+    readonly read: () => Promise<Uint8Array>;
+  }) {
+    const ingestion = idleIngestion();
+    return buildApp({
+      checkReady: async () => ready,
+      service: {
+        name: "universal-brain",
+        version: "0.1.0",
+        milestone: "M5",
+        llmProviders: [],
+      },
+      ingestion: {
+        ...ingestion,
+        objects: {
+          ...ingestion.objects,
+          read: options.read,
+        },
+        store: {
+          ...ingestion.store,
+          getSourceObject: async () => ({
+            id: sourceId,
+            projectId,
+            sha256: "a".repeat(64),
+            sizeBytes: 4,
+            mediaType: "text/plain",
+            filename: null,
+            createdAt: "2026-12-10T00:00:00.000Z",
+          }),
+          appendAudit: options.audit,
+        },
+      },
+      access: {
+        authenticate: async (header) =>
+          header === `Bearer ${apiKey}`
+            ? { keyId: organizationId, organizationId, scopes: ["read"] }
+            : null,
+      },
+    });
+  }
+
+  it("audits the read before loading object bytes", async () => {
+    const audits: string[] = [];
+    let reads = 0;
+    const server = contentApp({
+      audit: async () => {
+        audits.push("source.read");
+      },
+      read: async () => {
+        reads += 1;
+        return new TextEncoder().encode("body");
+      },
+    });
+    const response = await server.inject({
+      method: "GET",
+      headers: { authorization: `Bearer ${apiKey}` },
+      url: contentUrl,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toBe("body");
+    expect(audits).toEqual(["source.read"]);
+    expect(reads).toBe(1);
+    await server.close();
+  });
+
+  it("does not load object bytes when the audit insert fails", async () => {
+    let reads = 0;
+    const server = contentApp({
+      audit: async () => {
+        throw new Error("audit_down");
+      },
+      read: async () => {
+        reads += 1;
+        return new TextEncoder().encode("secret-bytes");
+      },
+    });
+    const response = await server.inject({
+      method: "GET",
+      headers: { authorization: `Bearer ${apiKey}` },
+      url: contentUrl,
+    });
+    expect(response.statusCode).toBeGreaterThanOrEqual(500);
+    expect(response.body).not.toContain("secret-bytes");
+    expect(reads).toBe(0);
+    await server.close();
+  });
+});

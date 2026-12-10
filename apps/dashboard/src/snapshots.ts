@@ -1,4 +1,5 @@
 import { escapeHtml } from "./page.js";
+import { appDocument } from "./shell.js";
 import { readCapped, TIMEOUT_MS } from "./load.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -253,8 +254,18 @@ async function loadDiff(
   return { kind: "diff", diff: parsed };
 }
 
-function field(name: string, label: string): string {
-  return `<label>${escapeHtml(label)} <input name="${escapeHtml(name)}"></label>`;
+export interface SnapshotFields {
+  readonly organizationId: string;
+  readonly workspaceId: string;
+  readonly projectId: string;
+}
+
+function clip(value: string, max: number): string {
+  return value.slice(0, max);
+}
+
+function field(name: string, label: string, value: string): string {
+  return `<label>${escapeHtml(label)} <input name="${escapeHtml(name)}" value="${escapeHtml(clip(value, 80))}" autocomplete="off" spellcheck="false"></label>`;
 }
 
 function href(
@@ -272,20 +283,21 @@ function href(
 }
 
 function pathItems(paths: readonly string[]): string {
-  if (paths.length === 0) return "<p>None.</p>";
-  return `<ul>
-${paths.map((path) => `<li>${escapeHtml(path)}</li>`).join("\n")}
+  if (paths.length === 0) return `<p class="empty">None.</p>`;
+  return `<ul class="log">
+${paths.map((path) => `<li><code translate="no">${escapeHtml(path)}</code></li>`).join("\n")}
 </ul>`;
 }
 
 function renderDiff(section: DiffSection): string {
   if (section.kind === "none") return "";
-  if (section.kind === "missing") return "<p>That snapshot was not found.</p>";
+  if (section.kind === "missing")
+    return `<p class="notice">That snapshot was not found.</p>`;
   if (section.kind === "denied") {
-    return "<p>The key cannot read that snapshot.</p>";
+    return `<p class="alert" role="alert">The key cannot read that snapshot.</p>`;
   }
   if (section.kind === "unreadable")
-    return "<p>The diff could not be read.</p>";
+    return `<p class="notice">The diff could not be read.</p>`;
   return `<h2>Added</h2>
 ${pathItems(section.diff.added)}
 <h2>Modified</h2>
@@ -294,36 +306,47 @@ ${pathItems(section.diff.modified)}
 ${pathItems(section.diff.deleted)}`;
 }
 
-export function renderSnapshots(model: SnapshotModel): string {
-  const form = `<form method="get" action="/snapshots">
-${field("organizationId", "Organization")}
-${field("workspaceId", "Workspace")}
-${field("projectId", "Project")}
+export function renderSnapshots(
+  model: SnapshotModel,
+  fields?: SnapshotFields,
+): string {
+  const stored = model.kind === "list" ? model.query : null;
+  const values = {
+    organizationId: fields?.organizationId ?? stored?.organizationId ?? "",
+    workspaceId: fields?.workspaceId ?? stored?.workspaceId ?? "",
+    projectId: fields?.projectId ?? stored?.projectId ?? "",
+  };
+  const form = `<form class="query" method="get" action="/snapshots">
+<div class="fields">
+${field("organizationId", "Organization", values.organizationId)}
+${field("workspaceId", "Workspace", values.workspaceId)}
+${field("projectId", "Project", values.projectId)}
+</div>
 <button type="submit">List</button>
 </form>`;
   const body =
     model.kind === "unconfigured"
-      ? "<p>Snapshots are not configured.</p>"
+      ? `<p class="notice">Snapshots are not configured.</p>`
       : model.kind === "invalid"
-        ? `<p>The project address is not valid.</p>\n${form}`
+        ? `<p class="alert" role="alert">The project address is not valid.</p>\n${form}`
         : model.kind === "denied"
-          ? `<p>The key cannot read that project.</p>\n${form}`
+          ? `<p class="alert" role="alert">The key cannot read that project.</p>\n${form}`
           : model.kind === "missing"
-            ? `<p>That project was not found.</p>\n${form}`
+            ? `<p class="notice">That project was not found.</p>\n${form}`
             : model.kind === "unreadable"
-              ? `<p>Snapshots could not be read.</p>\n${form}`
+              ? `<p class="notice">Snapshots could not be read.</p>\n${form}`
               : model.kind === "form"
                 ? form
                 : `${form}
 ${
   model.items.length === 0
-    ? "<p>No snapshots.</p>"
-    : `<ul>
+    ? `<p class="empty">No snapshots.</p>`
+    : `<ul class="log">
 ${model.items
   .map((row) => {
     const link = escapeHtml(href(model.query, row.id, null));
     const git = row.gitCommit ?? "none";
-    return `<li><a href="${link}">${escapeHtml(row.id)}</a> ${escapeHtml(row.createdAt)} <code>${escapeHtml(git)}</code></li>`;
+    return `<li class="snap"><a href="${link}" translate="no">${escapeHtml(row.id)}</a> <span>${escapeHtml(row.createdAt)}</span> <code translate="no">${escapeHtml(git)}</code></li>`;
   })
   .join("\n")}
 </ul>`
@@ -334,17 +357,10 @@ ${
     : ""
 }
 ${renderDiff(model.diff)}`;
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Universal Brain snapshots</title>
-</head>
-<body>
-<h1>Snapshots</h1>
-<p><a href="/">Status</a> <a href="/search">Search</a></p>
-${body}
-</body>
-</html>
-`;
+  return appDocument({
+    title: "Snapshots · Universal Brain",
+    active: "snapshots",
+    main: `<header class="pagehead"><p class="kicker">History</p><h1>Snapshots</h1></header>
+${body}`,
+  });
 }
