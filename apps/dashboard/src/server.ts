@@ -39,6 +39,13 @@ import {
   type KeyAdmin,
   type KeyPage,
 } from "./keys.js";
+import {
+  loadSystems,
+  parseSystemName,
+  renderSystems,
+  type ProjectScope,
+  type SystemsModel,
+} from "./systems.js";
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -55,6 +62,7 @@ export interface DashboardOptions {
   readonly requireLogin?: boolean;
   readonly auth?: DashboardAuth | null;
   readonly keyAdmin?: KeyAdmin | null;
+  readonly scope?: ProjectScope | null;
 }
 
 export function createDashboardServer(options: DashboardOptions): Server {
@@ -136,6 +144,21 @@ async function route(
     await renderSnapshotPage(options, request, response);
     return;
   }
+  if (path === "/systems") {
+    if (method === "GET") {
+      await renderSystemsPage(options, response, null, null);
+      return;
+    }
+    if (method === "POST") {
+      if (!signedIn) {
+        response.writeHead(401, HEADERS);
+        response.end(loginPage(false));
+        return;
+      }
+      await createSystemKey(options, request, response);
+      return;
+    }
+  }
   if (path === "/keys") {
     if (!signedIn) {
       response.writeHead(401, HEADERS);
@@ -201,6 +224,101 @@ async function signIn(
   response.end();
 }
 
+async function renderSystemsPage(
+  options: DashboardOptions,
+  response: ServerResponse,
+  created: { readonly name: string; readonly secret: string } | null,
+  message: string | null,
+): Promise<void> {
+  let model: SystemsModel;
+  try {
+    model = await loadSystems(
+      options.origin,
+      options.scope ?? null,
+      options.apiKey ?? options.keyAdmin?.apiKey ?? null,
+      options.fetchImpl ?? fetch,
+    );
+  } catch {
+    model = {
+      kind: "unreadable",
+      capabilities: [],
+      credentials: [],
+      projectName: null,
+      agents: [],
+      sessions: [],
+      activity: "unreadable",
+      keyAdmin: false,
+      created: null,
+      message: null,
+    };
+  }
+  if (response.headersSent) return;
+  response.writeHead(model.kind === "unreadable" ? 503 : 200, HEADERS);
+  response.end(
+    renderSystems({
+      ...model,
+      keyAdmin: Boolean(options.keyAdmin),
+      created,
+      message,
+    }),
+  );
+}
+
+async function createSystemKey(
+  options: DashboardOptions,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  if (!sameOriginPost(request)) {
+    response.writeHead(403, { "content-type": "text/plain; charset=utf-8" });
+    response.end("forbidden");
+    return;
+  }
+  if (!options.keyAdmin) {
+    await renderSystemsPage(
+      options,
+      response,
+      null,
+      "Key creation is not configured.",
+    );
+    return;
+  }
+  const form = await readForm(request);
+  const provider =
+    form === "too_large" ? null : parseSystemName(form.get("provider"));
+  if (!provider) {
+    await renderSystemsPage(
+      options,
+      response,
+      null,
+      "The system name is not valid.",
+    );
+    return;
+  }
+  try {
+    const created = await createApiKey(
+      options.origin,
+      options.keyAdmin,
+      { name: provider, scopes: ["read", "ingest"] },
+      options.fetchImpl ?? fetch,
+    );
+    await renderSystemsPage(
+      options,
+      response,
+      created,
+      created ? null : "The key was not created.",
+    );
+  } catch {
+    if (response.headersSent) return;
+    await renderSystemsPage(
+      options,
+      response,
+      null,
+      "The key was not created.",
+    );
+  }
+}
+
 async function createKey(
   options: DashboardOptions,
   request: IncomingMessage,
@@ -264,6 +382,7 @@ async function renderSearchPage(
     readonly origin: URL;
     readonly apiKey?: string | null;
     readonly fetchImpl?: typeof fetch;
+    readonly scope?: ProjectScope | null;
   },
   request: IncomingMessage,
   response: ServerResponse,
@@ -271,10 +390,11 @@ async function renderSearchPage(
   let model: SearchModel;
   const params = new URL(request.url ?? "/search", "http://dashboard.local")
     .searchParams;
+  const scope = options.scope ?? null;
   const fields = {
-    organizationId: params.get("organizationId") ?? "",
-    workspaceId: params.get("workspaceId") ?? "",
-    projectId: params.get("projectId") ?? "",
+    organizationId: params.get("organizationId") || scope?.organizationId || "",
+    workspaceId: params.get("workspaceId") || scope?.workspaceId || "",
+    projectId: params.get("projectId") || scope?.projectId || "",
     q: params.get("q") ?? "",
   };
   try {
@@ -307,6 +427,7 @@ async function renderSnapshotPage(
     readonly origin: URL;
     readonly apiKey?: string | null;
     readonly fetchImpl?: typeof fetch;
+    readonly scope?: ProjectScope | null;
   },
   request: IncomingMessage,
   response: ServerResponse,
@@ -314,10 +435,11 @@ async function renderSnapshotPage(
   let model: SnapshotModel;
   const params = new URL(request.url ?? "/snapshots", "http://dashboard.local")
     .searchParams;
+  const scope = options.scope ?? null;
   const fields = {
-    organizationId: params.get("organizationId") ?? "",
-    workspaceId: params.get("workspaceId") ?? "",
-    projectId: params.get("projectId") ?? "",
+    organizationId: params.get("organizationId") || scope?.organizationId || "",
+    workspaceId: params.get("workspaceId") || scope?.workspaceId || "",
+    projectId: params.get("projectId") || scope?.projectId || "",
   };
   try {
     const key = options.apiKey ?? null;
@@ -325,6 +447,18 @@ async function renderSnapshotPage(
       model = { kind: "unconfigured" };
     } else {
       const parsed = parseSnapshotRequest(params);
+      if (parsed === "empty" && scope) {
+        model = await loadSnapshots(
+          options.origin,
+          { ...scope, snapshotId: null, cursor: null },
+          key,
+          options.fetchImpl ?? fetch,
+        );
+        if (response.headersSent) return;
+        response.writeHead(200, HEADERS);
+        response.end(renderSnapshots(model, fields));
+        return;
+      }
       if (parsed === "empty") model = { kind: "form" };
       else if (parsed === "invalid") model = { kind: "invalid" };
       else {

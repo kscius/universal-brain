@@ -193,6 +193,129 @@ describe("createDashboardServer", () => {
       await once(server, "close");
     }
   });
+
+  it("shows system capture gaps to a signed-in session and creates a connection key", async () => {
+    const server = createDashboardServer({
+      origin: new URL("http://api:4000"),
+      requireLogin: true,
+      auth,
+      apiKey: "ub_read-key",
+      keyAdmin: {
+        apiKey: "ub_admin-key",
+        organizationId: "11111111-1111-4111-8111-111111111111",
+      },
+      scope: {
+        organizationId: "11111111-1111-4111-8111-111111111111",
+        workspaceId: "22222222-2222-4222-8222-222222222222",
+        projectId: "33333333-3333-4333-8333-333333333333",
+      },
+      fetchImpl: (input, init) => {
+        const url = String(input);
+        if (url.endsWith("/api/v1/providers")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                providers: [
+                  {
+                    id: "cursor",
+                    supported: false,
+                    liveEventStream: "none",
+                    historicalImport: false,
+                    attachments: false,
+                    fileChanges: false,
+                    gap: "No verified Cursor history interface is implemented.",
+                  },
+                ],
+              }),
+              { status: 200 },
+            ),
+          );
+        }
+        if (url.endsWith("/api/v1")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                name: "universal-brain",
+                version: "0.1.0",
+                milestone: "M6",
+                llmProviders: [
+                  { id: "cursor", product: "Cursor", configured: true },
+                ],
+              }),
+              { status: 200 },
+            ),
+          );
+        }
+        if (
+          url.endsWith("/agents?limit=20") ||
+          url.endsWith("/sessions?limit=20") ||
+          url.endsWith("/projects?limit=20")
+        ) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ items: [], nextCursor: null }), {
+              status: 200,
+            }),
+          );
+        }
+        expect(url).toBe(
+          "http://api:4000/api/v1/organizations/11111111-1111-4111-8111-111111111111/keys",
+        );
+        expect(init?.body).toBe(
+          JSON.stringify({ name: "cursor", scopes: ["read", "ingest"] }),
+        );
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              name: "cursor",
+              apiKey: "ub_created-secret-value",
+            }),
+            { status: 201 },
+          ),
+        );
+      },
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address() as AddressInfo;
+    const base = `http://127.0.0.1:${address.port}`;
+    try {
+      const anon = await fetch(`${base}/systems`);
+      expect(anon.status).toBe(200);
+      expect(await anon.text()).toContain("Sign in to continue");
+      const accepted = await fetch(`${base}/login`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          origin: base,
+        },
+        body: "password=correct-horse-battery",
+        redirect: "manual",
+      });
+      const cookie = accepted.headers.get("set-cookie") ?? "";
+      const page = await fetch(`${base}/systems`, { headers: { cookie } });
+      const html = await page.text();
+      expect(page.status).toBe(200);
+      expect(html).toContain("No verified Cursor history");
+      expect(html).not.toContain("ub_read-key");
+      expect(html).not.toContain("ub_admin-key");
+      const created = await fetch(`${base}/systems`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          origin: base,
+          cookie,
+        },
+        body: "provider=cursor",
+      });
+      const createdHtml = await created.text();
+      expect(created.status).toBe(200);
+      expect(createdHtml).toContain("ub_created-secret-value");
+      expect(createdHtml).not.toContain("ub_admin-key");
+    } finally {
+      server.close();
+      await once(server, "close");
+    }
+  });
 });
 
 function postForm(

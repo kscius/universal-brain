@@ -69,6 +69,7 @@ export function createCanonicalStore(pool: DatabasePool): CanonicalStore {
     createProject: (input) => createProject(pool, input),
     listProjects: (query) => listProjects(pool, query),
     createAgent: (input) => createAgent(pool, input),
+    listAgents: (query) => listAgents(pool, query),
     createSession: (input) => createSession(pool, input),
     listSessions: (query) => listSessions(pool, query),
     getIngestion: (scope, ingestionId) =>
@@ -276,6 +277,37 @@ async function createAgent(
     provider: row.provider,
     createdAt: iso(row.created_at),
   };
+}
+
+async function listAgents(
+  db: Queryable,
+  query: ListQuery & { projectId: string },
+): Promise<Page<AgentRecord> | null> {
+  const visible = await projectVisible(db, query);
+  if (!visible) return null;
+  const result = await db.query<
+    StampRow & { project_id: string; name: string; provider: string }
+  >(
+    `SELECT a.id, a.project_id, a.name, a.provider, a.created_at
+     FROM agents a
+     WHERE a.project_id = $1
+       AND ${olderThan("a", 2, 3)}
+     ORDER BY a.created_at DESC, a.id DESC
+     LIMIT $4`,
+    [
+      parseUuid(query.projectId),
+      query.cursor?.createdAt ?? null,
+      query.cursor?.id ?? null,
+      query.limit + 1,
+    ],
+  );
+  return page(result.rows, query.limit, (row) => ({
+    id: row.id,
+    projectId: row.project_id,
+    name: row.name,
+    provider: row.provider,
+    createdAt: iso(row.created_at),
+  }));
 }
 
 async function createSession(
@@ -770,7 +802,7 @@ async function countOutbox(
 }
 
 function olderThan(
-  alias: "p" | "s" | "o",
+  alias: "p" | "s" | "o" | "a",
   timeParam: number,
   idParam: number,
 ): string {

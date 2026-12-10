@@ -21,6 +21,7 @@ function idleIngestion(): IngestionRuntime {
       createProject: unused,
       listProjects: unused,
       createAgent: unused,
+      listAgents: unused,
       createSession: unused,
       listSessions: unused,
       getIngestion: unused,
@@ -176,6 +177,60 @@ describe("m2 route guard", () => {
     });
     expect(foreign.statusCode).toBe(404);
     expect(foreign.json()).toEqual({ error: "scope_not_found" });
+    await server.close();
+  });
+
+  it("returns agents for a read key", async () => {
+    const ingestion = idleIngestion();
+    const workspaceId = "22222222-2222-4222-8222-222222222222";
+    const projectId = "33333333-3333-4333-8333-333333333333";
+    const agentId = "44444444-4444-4444-8444-444444444444";
+    ingestion.store.listAgents = async () => ({
+      items: [
+        {
+          id: agentId,
+          projectId,
+          name: "cursor",
+          provider: "cursor",
+          createdAt: "2026-12-10T00:00:00.000Z",
+        },
+      ],
+      nextCursor: null,
+    });
+    const server = buildApp({
+      checkReady: async () => ready,
+      service: {
+        name: "universal-brain",
+        version: "0.1.0",
+        milestone: "M5",
+        llmProviders: [],
+      },
+      ingestion,
+      access: {
+        authenticate: async (header) =>
+          header === `Bearer ${apiKey}`
+            ? { keyId: organizationId, organizationId, scopes: ["read"] }
+            : null,
+      },
+    });
+    const response = await server.inject({
+      method: "GET",
+      headers: { authorization: `Bearer ${apiKey}` },
+      url: `/api/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects/${projectId}/agents`,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      items: [
+        {
+          id: agentId,
+          projectId,
+          name: "cursor",
+          provider: "cursor",
+          createdAt: "2026-12-10T00:00:00.000Z",
+        },
+      ],
+      nextCursor: null,
+    });
     await server.close();
   });
 });

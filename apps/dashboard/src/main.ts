@@ -3,6 +3,7 @@ import { parseApiOrigin } from "./origin.js";
 import { readApiKey } from "./search.js";
 import type { DashboardAuth } from "./gate.js";
 import type { KeyAdmin } from "./keys.js";
+import { readProjectScope } from "./systems.js";
 
 function portFrom(raw: string | undefined): number {
   const value = Number(raw ?? "4002");
@@ -31,6 +32,11 @@ const server = createDashboardServer({
   requireLogin: process.env.DASHBOARD_REQUIRE_LOGIN === "true",
   auth: readAuth(),
   keyAdmin: readKeyAdmin(),
+  scope: readProjectScope({
+    organizationId: optional("DASHBOARD_ORGANIZATION_ID") ?? undefined,
+    workspaceId: optional("DASHBOARD_WORKSPACE_ID") ?? undefined,
+    projectId: optional("DASHBOARD_PROJECT_ID") ?? undefined,
+  }),
 });
 
 function readAuth(): DashboardAuth | null {

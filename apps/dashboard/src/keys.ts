@@ -77,7 +77,7 @@ export function renderKeys(model: KeyPage): string {
 </fieldset>
 <button type="submit">Create Key</button>
 </form>
-<p>The secret is shown once. Put it in the MCP client as a bearer token. This page does not store it.</p>`;
+<p>The secret is shown once. Put it in the MCP client as a bearer token. This page does not store it. Each system has its own connection key and activity on <a href="/systems">Systems</a>.</p>`;
   const body =
     model.kind === "unconfigured"
       ? `<p class="notice">Key creation is not configured.</p>`

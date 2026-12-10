@@ -214,6 +214,9 @@ export interface CatalogStore {
     name: string;
     provider: string;
   }): Promise<AgentRecord | null>;
+  listAgents(
+    query: ListQuery & { readonly projectId: string },
+  ): Promise<Page<AgentRecord> | null>;
   createSession(input: {
     id: string;
     organizationId: string;

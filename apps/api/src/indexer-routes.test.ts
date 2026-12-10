@@ -113,6 +113,7 @@ function idleIngestion(): IngestionRuntime {
       createProject: unused,
       listProjects: unused,
       createAgent: unused,
+      listAgents: unused,
       createSession: unused,
       listSessions: unused,
       getIngestion: unused,

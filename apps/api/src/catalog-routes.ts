@@ -188,6 +188,20 @@ export function registerM1Routes(
     },
   );
 
+  app.get<{ Params: ProjectParams; Querystring: PageQuery }>(
+    "/api/v1/organizations/:organizationId/workspaces/:workspaceId/projects/:projectId/agents",
+    { schema: { querystring: pageQuery } },
+    async (request, reply) => {
+      const listed = await ingestion.store.listAgents({
+        ...projectScope(request.params),
+        limit: parseLimit(request.query.limit),
+        cursor: parseCursor(request.query.cursor),
+      });
+      if (!listed) return reply.code(404).send({ error: "scope_not_found" });
+      return listed;
+    },
+  );
+
   app.post<{ Params: ProjectParams; Body: SessionBody }>(
     "/api/v1/organizations/:organizationId/workspaces/:workspaceId/projects/:projectId/sessions",
     {

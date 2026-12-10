@@ -7,7 +7,7 @@ export function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-export type SectionId = "status" | "search" | "snapshots" | "keys";
+export type SectionId = "status" | "search" | "snapshots" | "systems" | "keys";
 
 const SECTIONS: readonly {
   readonly id: SectionId;
@@ -17,6 +17,7 @@ const SECTIONS: readonly {
   { id: "status", href: "/", label: "Status" },
   { id: "search", href: "/search", label: "Search" },
   { id: "snapshots", href: "/snapshots", label: "Snapshots" },
+  { id: "systems", href: "/systems", label: "Systems" },
   { id: "keys", href: "/keys", label: "Keys" },
 ];
 
